@@ -23,10 +23,9 @@
             gap: 8px;
             width: fit-content;
             min-width: 310px;
-            max-width: 430px;
+            max-width: 450px;
         }
 
-        /* MODO ESPEJO */
         .minimal-list.mirror-list { align-items: flex-end; }
         .player-pill.mirror { flex-direction: row-reverse; padding: 0 8px 0 12px; }
         .player-pill.mirror .left-group { flex-direction: row-reverse; }
@@ -108,35 +107,54 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 125px;
+            max-width: 120px;
         }
 
         .rank-1 .player-name { color: #ffd700; font-weight: 900; }
 
-        /* BANDERA ACTIVADA VS POR DEFECTO */
-        .flag-img {
-            width: 21px;
-            height: 14px;
+        /* ETIQUETA MINIMALISTA DE EQUIPO / PAÍS AL COSTADO DEL NOMBRE */
+        .team-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 20px;
+            padding: 0 7px;
+            border-radius: 5px;
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+            animation: pop-in 0.3s ease;
+        }
+
+        .team-badge.flag-mode {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 0 6px 0 4px;
+        }
+
+        .team-badge.flag-mode img {
+            width: 16px;
+            height: 11px;
             border-radius: 2px;
             object-fit: cover;
-            flex-shrink: 0;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            animation: pop-in 0.3s ease;
         }
 
         .flag-default {
             display: inline-flex;
             align-items: center;
             gap: 3px;
-            height: 18px;
+            height: 19px;
             padding: 0 6px;
-            border-radius: 4px;
+            border-radius: 5px;
             font-size: 9px;
             font-weight: 800;
-            color: rgba(255, 255, 255, 0.55);
+            color: rgba(255, 255, 255, 0.5);
             background: rgba(255, 255, 255, 0.06);
-            border: 1px dashed rgba(255, 255, 255, 0.22);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
             flex-shrink: 0;
         }
 
@@ -158,7 +176,6 @@
 
         .coins-tag i { font-size: 11px; opacity: 0.9; }
 
-        /* PÍLDORA DE DIRECCIÓN DEL PENAL */
         .dir-pill {
             display: inline-flex;
             align-items: center;
@@ -245,6 +262,21 @@
             return (n || 0).toLocaleString('es-PE');
         }
 
+        function buildTeamBadgeHTML(badge) {
+            if (!badge) {
+                return `<span class="flag-default">EQUIPO?</span>`;
+            }
+            if (badge.badgeType === 'flag' && badge.flagCode) {
+                return `<span class="team-badge flag-mode">
+                    <img src="https://flagcdn.com/w40/${badge.flagCode.toLowerCase()}.png" alt="${badge.shortTag || ''}">
+                    ${badge.shortTag || badge.flagCode.toUpperCase()}
+                </span>`;
+            }
+            return `<span class="team-badge" style="background:${badge.bgColor || '#1e293b'}; color:${badge.textColor || '#ffffff'}; border:1px solid ${badge.borderColor || 'rgba(255,255,255,0.3)'};">
+                ${badge.shortTag || badge.teamName || 'EQ'}
+            </span>`;
+        }
+
         socket.on('penales_data_update', (payload) => {
             if (!payload) return;
             const cfg = payload.config || {};
@@ -271,16 +303,8 @@
                 if (user) {
                     const name = cleanName(user.displayName || user.userKey);
                     const crown = i === 0 ? '<i class="fa-solid fa-crown mini-crown"></i>' : '';
+                    const teamHtml = showFlags ? buildTeamBadgeHTML(user.teamBadge) : '';
 
-                    // 1. Bandera (Solo si showFlags está activo)
-                    let flagHtml = '';
-                    if (showFlags) {
-                        flagHtml = user.flagCode
-                            ? `<img src="https://flagcdn.com/w40/${user.flagCode.toLowerCase()}.png" class="flag-img">`
-                            : `<span class="flag-default"><i class="fa-solid fa-earth-americas"></i> PAÍS?</span>`;
-                    }
-
-                    // 2. Dirección del penal (Solo si showDirections está activo)
                     let dirHtml = '';
                     if (showDirections) {
                         const shotInfo = DIR_MAP[user.shotDirection];
@@ -302,7 +326,7 @@
                                 <img src="${user.avatar || defaultAvatar}" onerror="this.src='${defaultAvatar}'">
                             </div>
                             <span class="player-name">${name}</span>
-                            ${flagHtml}
+                            ${teamHtml}
                         </div>
                         <div class="right-group">
                             <span class="coins-tag"><i class="fa-solid fa-coins"></i>${formatCoins(user.coins)}</span>
