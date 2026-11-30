@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión Top Penales y Países</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #0f0f13; color: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; padding: 30px; margin: 0; }
+        .container { max-width: 1050px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+        
+        .header-bar {
+            background: #1a1a24; border: 1px solid #333; border-radius: 12px; padding: 18px 24px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .header-bar h2 { margin: 0; font-size: 18px; color: #00e676; display: flex; align-items: center; gap: 10px; }
+
+        .btn-overlay {
+            padding: 10px 15px; background: #14141d; color: #00e676; font-size: 13px; font-weight: bold;
+            border: 1px solid #00e676; cursor: pointer; border-radius: 8px; transition: 0.2s;
+        }
+        .btn-overlay:hover { background: #00e676; color: #000; }
+        .btn-url { color: #ffd700; border-color: #ffd700; }
+        .btn-url:hover { background: #ffd700; color: #000; }
+        .btn-test { color: #38bdf8; border-color: #38bdf8; }
+        .btn-test:hover { background: #38bdf8; color: #000; }
+
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+        .card { background: #1a1a24; border: 1px solid #2e2e3e; border-radius: 12px; padding: 20px; }
+        .card h3 { margin: 0 0 15px 0; font-size: 15px; text-transform: uppercase; border-bottom: 1px solid #2e2e3e; padding-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+
+        label { display: block; font-size: 11.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 6px; }
+        input[type="text"], input[type="number"], select {
+            width: 100%; background: #0d0d14; color: #fff; border: 1px solid #3a3a4e;
+            border-radius: 8px; padding: 10px 12px; font-size: 13.5px; box-sizing: border-box; margin-bottom: 14px;
+        }
+        input:focus { outline: none; border-color: #00e676; }
+
+        .switch-row {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #12121a; padding: 11px 14px; border-radius: 8px; border: 1px solid #2a2a38; margin-bottom: 10px; cursor: pointer;
+        }
+        .switch-row span { font-size: 13.5px; font-weight: 600; color: #e2e8f0; }
+        .switch-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #00e676; cursor: pointer; }
+
+        .team-row { display: flex; gap: 10px; }
+        .flag-preview-box {
+            display: flex; align-items: center; gap: 8px; background: #0d0d14; border: 1px solid #3a3a4e;
+            border-radius: 8px; padding: 0 12px; height: 40px; margin-bottom: 14px;
+        }
+        .flag-preview-box img { width: 26px; height: 18px; border-radius: 2px; object-fit: cover; }
+
+        .btn-save {
+            width: 100%; padding: 14px; background: linear-gradient(135deg, #00e676, #00b248);
+            color: #04180e; font-weight: 900; font-size: 14px; border: none; border-radius: 8px;
+            cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+
+        /* Lista de ronda */
+        .round-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+        .round-item {
+            background: #12121a; border: 1px solid #2c2c3c; border-radius: 8px; padding: 10px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .round-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .round-left img.av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #222; }
+        .round-left img.fl { width: 22px; height: 15px; border-radius: 2px; }
+        .badge-dir { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+
+        .btn-mini { background: #262636; border: none; color: #fff; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-mini.del { color: #ff4d6d; }
+        .btn-mini.del:hover { background: #ff4d6d; color: #fff; }
+        .btn-reset {
+            width: 100%; padding: 12px; background: #2a2a38; color: #fff; border: 1px solid #444;
+            border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 12px; text-transform: uppercase;
+        }
+        .btn-reset:hover { background: #ff003c; border-color: #ff003c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-bar">
+            <h2><i class="fa-solid fa-futbol"></i> Overlay Minimalista: Top Donadores + Países + Penales</h2>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn-overlay btn-test" onclick="simularTest()"><i class="fa-solid fa-flask"></i> Simular Donador</button>
+                <button class="btn-overlay" onclick="window.open('/top_penales', '_blank')"><i class="fa-solid fa-eye"></i> Abrir Overlay</button>
+                <button class="btn-overlay btn-url" onclick="copiarURL('/top_penales')"><i class="fa-solid fa-link"></i> Copiar URL OBS</button>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- CONFIGURACIÓN VISUAL DEL OVERLAY -->
+            <div class="card">
+                <h3><i class="fa-solid fa-sliders" style="color:#00e676;"></i> Opciones Visuales del Overlay</h3>
+
+                <label>Cantidad de Filas (Top Donadores a Mostrar)</label>
+                <input type="number" id="cfg-limit" min="1" max="10" value="3" onchange="guardarConfig()">
+
+                <label class="switch-row">
+                    <span><i class="fa-solid fa-flag" style="color:#38bdf8;"></i> Mostrar Banderas de País</span>
+                    <input type="checkbox" id="cfg-show-flags" checked onchange="guardarConfig()">
+                </label>
+
+                <label class="switch-row">
+                    <span><i class="fa-solid fa-arrows-left-right" style="color:#00e676;"></i> Activar Dirección de Penal (Izq / Cen / Der)</span>
+                    <input type="checkbox" id="cfg-show-directions" checked onchange="guardarConfig()">
+                </label>
+
+                <label class="switch-row">
+                    <span><i class="fa-solid fa-right-left" style="color:#fbbf24;"></i> Modo Espejo (Alinear a la derecha)</span>
+                    <input type="checkbox" id="cfg-mirror" onchange="guardarConfig()">
+                </label>
+
+                <div id="dir-keywords-box" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #2e2e3e;">
+                    <label>Palabras Clave: IZQUIERDA (separadas por coma)</label>
+                    <input type="text" id="kw-left" value="izquierda, izq, left" onchange="guardarConfig()">
+
+                    <label>Palabras Clave: CENTRO (separadas por coma)</label>
+                    <input type="text" id="kw-center" value="centro, medio, center" onchange="guardarConfig()">
+
+                    <label>Palabras Clave: DERECHA (separadas por coma)</label>
+                    <input type="text" id="kw-right" value="derecha, der, right" onchange="guardarConfig()">
+                </div>
+            </div>
+
+            <!-- CONFIGURACIÓN DE EQUIPOS Y PALABRAS CLAVE DEL CHAT -->
+            <div class="card">
+                <h3><i class="fa-solid fa-earth-americas" style="color:#ffd700;"></i> Palabras Clave para Banderas en el Chat</h3>
+
+                <!-- EQUIPO 1 -->
+                <div style="background:#12121a; padding:14px; border-radius:10px; border:1px solid #2c2c3c; margin-bottom:14px;">
+                    <div class="team-row">
+                        <div style="flex:1;">
+                            <label style="color:#00e676;">Nombre Equipo 1</label>
+                            <input type="text" id="t1-name" value="MÉXICO" onchange="guardarConfig()">
+                        </div>
+                        <div style="width:130px;">
+                            <label>País / Código</label>
+                            <input type="text" id="t1-flag" value="mx" placeholder="mx, pe, ar..." oninput="actualizarPreviewBanderas()" onchange="guardarConfig()">
+                        </div>
+                    </div>
+                    <div class="flag-preview-box">
+                        <img id="prev-flag-1" src="https://flagcdn.com/w40/mx.png" onerror="this.style.opacity=0.2">
+                        <span style="font-size:12px; color:#94a3b8;">Vista previa bandera Equipo 1</span>
+                    </div>
+                    <label>Palabras clave en chat para Equipo 1 (separadas por coma)</label>
+                    <input type="text" id="t1-kw" value="mexico, méxico, 1, tacos" style="margin-bottom:0;" onchange="guardarConfig()">
+                </div>
+
+                <!-- EQUIPO 2 -->
+                <div style="background:#12121a; padding:14px; border-radius:10px; border:1px solid #2c2c3c;">
+                    <div class="team-row">
+                        <div style="flex:1;">
+                            <label style="color:#ff4d6d;">Nombre Equipo 2</label>
+                            <input type="text" id="t2-name" value="PERÚ" onchange="guardarConfig()">
+                        </div>
+                        <div style="width:130px;">
+                            <label>País / Código</label>
+                            <input type="text" id="t2-flag" value="pe" placeholder="pe, mx, co..." oninput="actualizarPreviewBanderas()" onchange="guardarConfig()">
+                        </div>
+                    </div>
+                    <div class="flag-preview-box">
+                        <img id="prev-flag-2" src="https://flagcdn.com/w40/pe.png" onerror="this.style.opacity=0.2">
+                        <span style="font-size:12px; color:#94a3b8;">Vista previa bandera Equipo 2</span>
+                    </div>
+                    <label>Palabras clave en chat para Equipo 2 (separadas por coma)</label>
+                    <input type="text" id="t2-kw" value="peru, perú, 2, ceviche" style="margin-bottom:0;" onchange="guardarConfig()">
+                </div>
+
+                <button class="btn-save" style="margin-top:16px;" onclick="guardarConfig(true)">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Configuración
+                </button>
+                <p id="save-msg" style="display:none; text-align:center; color:#00e676; font-weight:bold; margin:8px 0 0 0;">✅ ¡Configuración aplicada al overlay!</p>
+            </div>
+        </div>
+
+        <!-- DONADORES EN LA RONDA ACTUAL -->
+        <div class="card">
+            <h3><i class="fa-solid fa-ranking-star" style="color:#ffd700;"></i> Donadores Activos en Esta Ronda (<span id="round-count">0</span>)</h3>
+            <div class="round-list" id="round-list"></div>
+            <button class="btn-reset" onclick="limpiarRonda()"><i class="fa-solid fa-rotate-left"></i> Nueva Ronda (Reiniciar Monedas y Direcciones)</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let configCargada = false;
+
+        const MAPA_ISO = {
+            "mexico": "mx", "méxico": "mx", "mex": "mx", "mx": "mx",
+            "peru": "pe", "perú": "pe", "per": "pe", "pe": "pe",
+            "argentina": "ar", "arg": "ar", "ar": "ar",
+            "colombia": "co", "col": "co", "co": "co",
+            "chile": "cl", "chi": "cl", "cl": "cl",
+            "ecuador": "ec", "ecu": "ec", "ec": "ec",
+            "bolivia": "bo", "bol": "bo", "bo": "bo",
+            "venezuela": "ve", "ven": "ve", "ve": "ve",
+            "espana": "es", "españa": "es", "esp": "es", "es": "es",
+            "usa": "us", "eeuu": "us", "us": "us", "brasil": "br", "br": "br"
+        };
+
+        function getIso(val) {
+            const k = (val || "").toLowerCase().trim();
+            if (/^[a-z]{2}$/.test(k)) return k;
+            return MAPA_ISO[k] || "un";
+        }
+
+        function actualizarPreviewBanderas() {
+            const iso1 = getIso(document.getElementById('t1-flag').value);
+            const iso2 = getIso(document.getElementById('t2-flag').value);
+            const img1 = document.getElementById('prev-flag-1');
+            const img2 = document.getElementById('prev-flag-2');
+            img1.style.opacity = 1;
+            img2.style.opacity = 1;
+            img1.src = `https://flagcdn.com/w40/${iso1}.png`;
+            img2.src = `https://flagcdn.com/w40/${iso2}.png`;
+        }
+
+        socket.on('penales_data_update', (payload) => {
+            if (!payload) return;
+            const cfg = payload.config;
+            const round = payload.round || {};
+
+            if (cfg && !configCargada) {
+                configCargada = true;
+                document.getElementById('cfg-limit').value = cfg.displayLimit || 3;
+                document.getElementById('cfg-show-flags').checked = cfg.showFlags !== false;
+                document.getElementById('cfg-show-directions').checked = cfg.showDirections !== false;
+                document.getElementById('cfg-mirror').checked = !!cfg.mirrorMode;
+
+                document.getElementById('t1-name').value = cfg.team1?.name || "MÉXICO";
+                document.getElementById('t1-flag').value = cfg.team1?.flagCode || "mx";
+                document.getElementById('t1-kw').value = cfg.team1?.keywords || "mexico, méxico, 1, tacos";
+
+                document.getElementById('t2-name').value = cfg.team2?.name || "PERÚ";
+                document.getElementById('t2-flag').value = cfg.team2?.flagCode || "pe";
+                document.getElementById('t2-kw').value = cfg.team2?.keywords || "peru, perú, 2, ceviche";
+
+                document.getElementById('kw-left').value = cfg.dirKeywords?.left || "izquierda, izq, left";
+                document.getElementById('kw-center').value = cfg.dirKeywords?.center || "centro, medio, center";
+                document.getElementById('kw-right').value = cfg.dirKeywords?.right || "derecha, der, right";
+
+                actualizarPreviewBanderas();
+                document.getElementById('dir-keywords-box').style.opacity = (cfg.showDirections !== false) ? "1" : "0.4";
+            }
+
+            renderRoundList(round);
+        });
+
+        function renderRoundList(round) {
+            const list = document.getElementById('round-list');
+            const arr = Object.entries(round)
+                .map(([key, val]) => ({ userKey: key, ...val }))
+                .sort((a, b) => b.coins - a.coins);
+
+            document.getElementById('round-count').innerText = arr.length;
+
+            if (arr.length === 0) {
+                list.innerHTML = `<div style="text-align:center; color:#64748b; padding:18px; font-size:13px;">Aún no hay donadores en esta ronda.</div>`;
+                return;
+            }
+
+            const dirLabels = { LEFT: "⬅ IZQ", CENTER: "⬆ CEN", RIGHT: "➡ DER" };
+
+            list.innerHTML = arr.map((u, idx) => {
+                const flagHtml = u.flagCode ? `<img src="https://flagcdn.com/w40/${u.flagCode}.png" class="fl">` : `<span style="font-size:10px; color:#64748b;">SIN PAÍS</span>`;
+                const dirHtml = u.shotDirection ? `<span class="badge-dir">${dirLabels[u.shotDirection] || u.shotDirection}</span>` : `<span style="font-size:10px; color:#64748b;">AZAR</span>`;
+                const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(u.displayName)}&background=222&color=fff&size=64`;
+
+                return `
+                <div class="round-item">
+                    <div class="round-left">
+                        <strong style="color:${idx === 0 ? '#ffd700' : '#94a3b8'}; width:22px;">#${idx + 1}</strong>
+                        <img src="${u.avatar || fallback}" class="av" onerror="this.src='${fallback}'">
+                        <strong style="font-size:13px;">${u.displayName}</strong>
+                        ${flagHtml}
+                        ${dirHtml}
+                        <span style="color:#ffd700; font-weight:800; font-size:13px;"><i class="fa-solid fa-coins"></i> ${u.coins.toLocaleString()}</span>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-mini" title="+10 monedas" onclick="ajustarCoins('${u.userKey}', 10)">+10</button>
+                        <button class="btn-mini" title="-10 monedas" onclick="ajustarCoins('${u.userKey}', -10)">-10</button>
+                        <button class="btn-mini del" title="Quitar" onclick="eliminarUser('${u.userKey}')"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function guardarConfig(mostrarAviso = false) {
+            const showDir = document.getElementById('cfg-show-directions').checked;
+            document.getElementById('dir-keywords-box').style.opacity = showDir ? "1" : "0.4";
+
+            const payload = {
+                displayLimit: Math.min(10, Math.max(1, parseInt(document.getElementById('cfg-limit').value) || 3)),
+                showFlags: document.getElementById('cfg-show-flags').checked,
+                showDirections: showDir,
+                mirrorMode: document.getElementById('cfg-mirror').checked,
+                team1: {
+                    name: document.getElementById('t1-name').value.trim() || "MÉXICO",
+                    flagCode: document.getElementById('t1-flag').value.trim() || "mx",
+                    keywords: document.getElementById('t1-kw').value
+                },
+                team2: {
+                    name: document.getElementById('t2-name').value.trim() || "PERÚ",
+                    flagCode: document.getElementById('t2-flag').value.trim() || "pe",
+                    keywords: document.getElementById('t2-kw').value
+                },
+                dirKeywords: {
+                    left: document.getElementById('kw-left').value,
+                    center: document.getElementById('kw-center').value,
+                    right: document.getElementById('kw-right').value
+                }
+            };
+
+            socket.emit('penales_guardar_config', payload);
+
+            if (mostrarAviso) {
+                const msg = document.getElementById('save-msg');
+                msg.style.display = 'block';
+                setTimeout(() => msg.style.display = 'none', 2000);
+            }
+        }
+
+        function ajustarCoins(userKey, amount) { socket.emit('penales_ajuste_monedas', { userKey, amount }); }
+        function eliminarUser(userKey) { socket.emit('penales_eliminar_usuario', userKey); }
+        function limpiarRonda() { socket.emit('penales_limpiar_ronda'); }
+        function simularTest() { socket.emit('penales_simular_test'); }
+        function copiarURL(path) {
+            navigator.clipboard.writeText(window.location.origin + path);
+            alert("✅ URL copiada para OBS / TikTok Live Studio:\n" + window.location.origin + path);
+        }
+    </script>
+</body>
+</html>
