@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Overlay Minimalista Top Penales</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: transparent;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            padding: 20px;
+            user-select: none;
+        }
+
+        .minimal-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: fit-content;
+            min-width: 310px;
+            max-width: 430px;
+        }
+
+        /* MODO ESPEJO */
+        .minimal-list.mirror-list { align-items: flex-end; }
+        .player-pill.mirror { flex-direction: row-reverse; padding: 0 8px 0 12px; }
+        .player-pill.mirror .left-group { flex-direction: row-reverse; }
+        .player-pill.mirror .right-group { flex-direction: row-reverse; }
+
+        .player-pill {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            height: 46px;
+            padding: 0 12px 0 8px;
+            border-radius: 999px;
+            background: rgba(10, 15, 26, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            width: 100%;
+        }
+
+        .player-pill.rank-1 {
+            background: linear-gradient(90deg, rgba(24, 20, 10, 0.90) 0%, rgba(12, 18, 32, 0.86) 100%);
+            border: 1.5px solid rgba(255, 215, 0, 0.85);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6), 0 0 14px rgba(255, 215, 0, 0.25);
+        }
+
+        .left-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .rank-num {
+            width: 18px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.55);
+            flex-shrink: 0;
+        }
+
+        .rank-1 .rank-num { color: #ffd700; }
+
+        .avatar-wrap {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+        }
+
+        .avatar-wrap img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .rank-1 .avatar-wrap img { border-color: #ffd700; }
+
+        .mini-crown {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: #ffd700;
+            filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
+        }
+
+        .player-name {
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 125px;
+        }
+
+        .rank-1 .player-name { color: #ffd700; font-weight: 900; }
+
+        /* BANDERA ACTIVADA VS POR DEFECTO */
+        .flag-img {
+            width: 21px;
+            height: 14px;
+            border-radius: 2px;
+            object-fit: cover;
+            flex-shrink: 0;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            animation: pop-in 0.3s ease;
+        }
+
+        .flag-default {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            height: 18px;
+            padding: 0 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 800;
+            color: rgba(255, 255, 255, 0.55);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px dashed rgba(255, 255, 255, 0.22);
+            flex-shrink: 0;
+        }
+
+        .right-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .coins-tag {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #ffd700;
+            font-size: 12.5px;
+            font-weight: 800;
+        }
+
+        .coins-tag i { font-size: 11px; opacity: 0.9; }
+
+        /* PÍLDORA DE DIRECCIÓN DEL PENAL */
+        .dir-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-width: 66px;
+            height: 24px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            transition: all 0.25s ease;
+        }
+
+        .dir-pill.default-shot {
+            background: rgba(255, 255, 255, 0.07);
+            color: rgba(255, 255, 255, 0.55);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+        }
+
+        .rank-1 .dir-pill.default-shot {
+            background: rgba(255, 215, 0, 0.14);
+            color: #ffd700;
+            border: 1px dashed rgba(255, 215, 0, 0.55);
+            animation: soft-pulse 1.3s infinite alternate;
+        }
+
+        .dir-pill.active-shot {
+            background: rgba(56, 189, 248, 0.18);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            animation: pop-in 0.3s ease;
+        }
+
+        .rank-1 .dir-pill.active-shot {
+            background: #00e676;
+            color: #04180e;
+            border: 1px solid #69f0ae;
+            box-shadow: 0 0 12px rgba(0, 230, 118, 0.6);
+            animation: pop-in 0.3s ease;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.82); }
+            65% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes soft-pulse {
+            0% { opacity: 0.65; }
+            100% { opacity: 1; }
+        }
+
+        .player-pill.is-empty { opacity: 0.42; }
+        .player-pill.is-empty .player-name { color: #94a3b8; font-weight: 700; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="minimal-list" id="ranking-list"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const listEl = document.getElementById('ranking-list');
+        const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%2364748b'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+
+        const DIR_MAP = {
+            LEFT: { label: "IZQ", icon: "fa-arrow-left" },
+            CENTER: { label: "CEN", icon: "fa-arrow-up" },
+            RIGHT: { label: "DER", icon: "fa-arrow-right" }
+        };
+
+        function cleanName(raw) {
+            if (!raw) return "JUGADOR";
+            const norm = raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+            const clean = norm.replace(/[^a-zA-Z0-9ñÑ\s]/g, "").replace(/\s+/g, " ").trim();
+            return clean.length > 0 ? clean.toUpperCase() : "JUGADOR";
+        }
+
+        function formatCoins(n) {
+            return (n || 0).toLocaleString('es-PE');
+        }
+
+        socket.on('penales_data_update', (payload) => {
+            if (!payload) return;
+            const cfg = payload.config || {};
+            const round = payload.round || {};
+
+            const limit = Math.min(10, Math.max(1, parseInt(cfg.displayLimit) || 3));
+            const showFlags = cfg.showFlags !== false;
+            const showDirections = cfg.showDirections !== false;
+            const mirrorMode = !!cfg.mirrorMode;
+
+            listEl.className = mirrorMode ? 'minimal-list mirror-list' : 'minimal-list';
+
+            const sorted = Object.entries(round)
+                .map(([key, val]) => ({ userKey: key, ...val }))
+                .sort((a, b) => b.coins - a.coins);
+
+            let html = '';
+
+            for (let i = 0; i < limit; i++) {
+                const user = sorted[i];
+                const rankClass = i === 0 ? 'rank-1' : '';
+                const mirrorClass = mirrorMode ? 'mirror' : '';
+
+                if (user) {
+                    const name = cleanName(user.displayName || user.userKey);
+                    const crown = i === 0 ? '<i class="fa-solid fa-crown mini-crown"></i>' : '';
+
+                    // 1. Bandera (Solo si showFlags está activo)
+                    let flagHtml = '';
+                    if (showFlags) {
+                        flagHtml = user.flagCode
+                            ? `<img src="https://flagcdn.com/w40/${user.flagCode.toLowerCase()}.png" class="flag-img">`
+                            : `<span class="flag-default"><i class="fa-solid fa-earth-americas"></i> PAÍS?</span>`;
+                    }
+
+                    // 2. Dirección del penal (Solo si showDirections está activo)
+                    let dirHtml = '';
+                    if (showDirections) {
+                        const shotInfo = DIR_MAP[user.shotDirection];
+                        if (shotInfo) {
+                            dirHtml = `<span class="dir-pill active-shot"><i class="fa-solid ${shotInfo.icon}"></i> ${shotInfo.label}</span>`;
+                        } else {
+                            dirHtml = i === 0
+                                ? `<span class="dir-pill default-shot"><i class="fa-solid fa-shuffle"></i> ELIGE</span>`
+                                : `<span class="dir-pill default-shot"><i class="fa-solid fa-shuffle"></i> AZAR</span>`;
+                        }
+                    }
+
+                    html += `
+                    <div class="player-pill ${rankClass} ${mirrorClass}">
+                        <div class="left-group">
+                            <span class="rank-num">${i + 1}</span>
+                            <div class="avatar-wrap">
+                                ${crown}
+                                <img src="${user.avatar || defaultAvatar}" onerror="this.src='${defaultAvatar}'">
+                            </div>
+                            <span class="player-name">${name}</span>
+                            ${flagHtml}
+                        </div>
+                        <div class="right-group">
+                            <span class="coins-tag"><i class="fa-solid fa-coins"></i>${formatCoins(user.coins)}</span>
+                            ${dirHtml}
+                        </div>
+                    </div>`;
+                } else {
+                    const emptyDirHtml = showDirections ? `<span class="dir-pill default-shot">---</span>` : '';
+                    html += `
+                    <div class="player-pill is-empty ${mirrorClass}">
+                        <div class="left-group">
+                            <span class="rank-num">${i + 1}</span>
+                            <div class="avatar-wrap">
+                                <img src="${defaultAvatar}">
+                            </div>
+                            <span class="player-name">ESPERANDO TOP ${i + 1}</span>
+                        </div>
+                        <div class="right-group">
+                            <span class="coins-tag"><i class="fa-solid fa-coins"></i>0</span>
+                            ${emptyDirHtml}
+                        </div>
+                    </div>`;
+                }
+            }
+
+            listEl.innerHTML = html;
+        });
+    </script>
+</body>
+</html>
