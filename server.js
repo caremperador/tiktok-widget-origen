@@ -8,6 +8,7 @@ const https = require('https');
 const fs = require('fs'); 
 const path = require('path'); 
 const setupGameEvents = require('./gameEvents'); 
+const setupPenalesModule = require('./penalesEngine');
 
 // 🔑 OPCIONAL: Pega aquí tu API Key gratuita de https://www.eulerstream.com o ponla en Render como variable SIGN_API_KEY
 const EULER_API_KEY = process.env.SIGN_API_KEY || "";
@@ -230,6 +231,9 @@ function guardarEnArchivo(inmediato = false) {
         saveTimeout = setTimeout(escribir, 800);
     }
 }
+
+// Inicializar módulo aislado de Top Penales / Países
+const penalesModule = setupPenalesModule(app, io, configGlobal, guardarEnArchivo);
 
 function emitColaRegalos() {
     io.emit('cola_regalos_update', {
@@ -786,6 +790,8 @@ function conectarTikTok(usuario) {
                 recentFollowers.delete(user); 
             }
         }
+
+        penalesModule.onChat(data);
     });
 
     connectionInstance.on('like', data => {
@@ -930,6 +936,13 @@ function conectarTikTok(usuario) {
         if (isNaN(cantidadAProcesar) || cantidadAProcesar <= 0) return;
         const totalCoins = unitPrice * cantidadAProcesar;
 
+        penalesModule.onGift({
+            userKey: user,
+            rawName: data.nickname || data.uniqueId,
+            avatar: avatarUrl,
+            coins: totalCoins
+        });
+
         registrarPedidoEnCola({
             userId: user,
             userName: cleanName,
@@ -990,7 +1003,6 @@ function conectarTikTok(usuario) {
         topVIPMemoryRound[user].coins += totalCoins;
         io.emit('top_vip_data_update', getTopVIPPayload());
 
-        // ✅ DETECCIÓN 100% POR REGALO ASIGNADO (Sin interferencia de chat / userTeams)
         const giftNameLower = (giftName || "").toLowerCase().trim();
         let isSalvarMonedas = (configGlobal.equipo1?.regalos || []).some(r =>
             Number(r.id) === giftId || (r.name && r.name.toLowerCase().trim() === giftNameLower)
@@ -999,7 +1011,6 @@ function conectarTikTok(usuario) {
             Number(r.id) === giftId || (r.name && r.name.toLowerCase().trim() === giftNameLower)
         );
 
-        // Si por error asignaste el mismo regalo en ambos equipos, prioriza el Equipo 2 si es Rose/Rosa, o Equipo 1
         if (isSalvarMonedas && isReiniciarMonedas) {
             if (giftId === 5655 || giftNameLower.includes('rose') || giftNameLower.includes('rosa')) {
                 isSalvarMonedas = false;
@@ -1185,6 +1196,7 @@ io.on('connection', (socket) => {
         if (configGlobal.winsRuleta) nuevaConfig.winsRuleta = configGlobal.winsRuleta;
         if (configGlobal.salonFama) nuevaConfig.salonFama = configGlobal.salonFama;
         if (configGlobal.colaRegalos) nuevaConfig.colaRegalos = configGlobal.colaRegalos;
+        if (configGlobal.topPenales) nuevaConfig.topPenales = configGlobal.topPenales;
 
         Object.assign(configGlobal, nuevaConfig);
         sincronizarImagenesAsignadas();
