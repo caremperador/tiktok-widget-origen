@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { background: #0f0f13; color: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; padding: 30px; margin: 0; }
-        .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+        .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
         
         .header-bar {
             background: #1a1a24; border: 1px solid #333; border-radius: 12px; padding: 18px 24px;
@@ -19,6 +19,8 @@
             border: 1px solid #00e676; cursor: pointer; border-radius: 8px; transition: 0.2s;
         }
         .btn-overlay:hover { background: #00e676; color: #000; }
+        .btn-group-ov { color: #a855f7; border-color: #a855f7; }
+        .btn-group-ov:hover { background: #a855f7; color: #fff; }
         .btn-url { color: #ffd700; border-color: #ffd700; }
         .btn-url:hover { background: #ffd700; color: #000; }
         .btn-test { color: #38bdf8; border-color: #38bdf8; }
@@ -64,37 +66,15 @@
             justify-content: space-between;
             gap: 6px;
         }
-        .preset-icons {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .preset-icons span.vs-txt {
-            font-size: 11px;
-            font-weight: 900;
-            color: #94a3b8;
-        }
+        .preset-icons { display: flex; align-items: center; gap: 8px; }
+        .preset-icons span.vs-txt { font-size: 11px; font-weight: 900; color: #94a3b8; }
 
-        /* PÍLDORA DE EQUIPO (Igual que en el overlay) */
         .team-tag-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            height: 22px;
-            padding: 0 8px;
-            border-radius: 5px;
-            font-size: 10.5px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            border: 1px solid rgba(255,255,255,0.25);
+            display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+            border-radius: 5px; font-size: 10.5px; font-weight: 900; letter-spacing: 0.5px;
+            text-transform: uppercase; border: 1px solid rgba(255,255,255,0.25);
         }
-        .team-tag-pill img {
-            width: 16px;
-            height: 11px;
-            border-radius: 2px;
-            object-fit: cover;
-        }
+        .team-tag-pill img { width: 16px; height: 11px; border-radius: 2px; object-fit: cover; }
 
         .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
 
@@ -111,6 +91,7 @@
         }
         .switch-row span { font-size: 13.5px; font-weight: 600; color: #e2e8f0; }
         .switch-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #00e676; cursor: pointer; }
+        .switch-mvp { border-color: rgba(255, 215, 0, 0.35); background: rgba(255, 215, 0, 0.05); }
 
         .team-row { display: flex; gap: 10px; }
         .flag-preview-box {
@@ -146,27 +127,43 @@
 <body>
     <div class="container">
         <div class="header-bar">
-            <h2><i class="fa-solid fa-futbol"></i> Gestión Top Penales · Perfiles y Equipos</h2>
+            <h2><i class="fa-solid fa-futbol"></i> Gestión Top Penales · Individual y Grupal</h2>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button class="btn-overlay btn-test" onclick="simularTest()"><i class="fa-solid fa-flask"></i> Simular Donador</button>
-                <button class="btn-overlay" onclick="window.open('/top_penales', '_blank')"><i class="fa-solid fa-eye"></i> Abrir Overlay</button>
-                <button class="btn-overlay btn-url" onclick="copiarURL('/top_penales')"><i class="fa-solid fa-link"></i> Copiar URL OBS</button>
+                <button class="btn-overlay" onclick="window.open('/top_penales', '_blank')"><i class="fa-solid fa-eye"></i> Overlay Top</button>
+                <button class="btn-overlay btn-group-ov" onclick="window.open('/top_penales_grupos', '_blank')"><i class="fa-solid fa-users"></i> Overlay Grupos</button>
+                <button class="btn-overlay btn-url" onclick="copiarURL('/top_penales_grupos')"><i class="fa-solid fa-link"></i> URL Grupos</button>
             </div>
         </div>
 
-        <!-- PERFILES PREDETERMINADOS -->
+        <!-- PERFILES PREDETERMINADOS (GUARDADO AUTOMÁTICO) -->
         <div class="card">
-            <h3><i class="fa-solid fa-wand-magic-sparkles" style="color:#ffd700;"></i> Perfiles Predeterminados (Carga Rápida)</h3>
+            <h3><i class="fa-solid fa-wand-magic-sparkles" style="color:#ffd700;"></i> Perfiles Predeterminados (Se Guardan Automáticamente al Elegir)</h3>
             <div class="presets-grid" id="presets-grid"></div>
         </div>
 
         <div class="grid-2">
-            <!-- CONFIGURACIÓN VISUAL DEL OVERLAY -->
+            <!-- CONFIGURACIÓN VISUAL -->
             <div class="card">
-                <h3><i class="fa-solid fa-sliders" style="color:#00e676;"></i> Opciones Visuales del Overlay</h3>
+                <h3><i class="fa-solid fa-sliders" style="color:#00e676;"></i> Opciones Visuales</h3>
 
-                <label>Cantidad de Filas (Top Donadores a Mostrar)</label>
+                <label>Cantidad de Filas (Overlay Individual)</label>
                 <input type="number" id="cfg-limit" min="1" max="10" value="3" onchange="guardarConfig()">
+
+                <label class="switch-row switch-mvp">
+                    <span><i class="fa-solid fa-crown" style="color:#ffd700;"></i> Mostrar Listado MVP (Final de Partido / Patea Penal)</span>
+                    <input type="checkbox" id="cfg-show-mvp-list" onchange="guardarConfig()">
+                </label>
+
+                <label class="switch-row">
+                    <span><i class="fa-solid fa-users" style="color:#ffd700;"></i> Mostrar Caras Top 3 en Overlay Grupal</span>
+                    <input type="checkbox" id="cfg-show-group-tops" checked onchange="guardarConfig()">
+                </label>
+
+                <label class="switch-row">
+                    <span><i class="fa-solid fa-shuffle" style="color:#38bdf8;"></i> Invertir Posición de Equipos (Izq ↔ Der)</span>
+                    <input type="checkbox" id="cfg-swap-sides" onchange="guardarConfig()">
+                </label>
 
                 <label class="switch-row">
                     <span><i class="fa-solid fa-tag" style="color:#38bdf8;"></i> Mostrar Etiqueta de País / Equipo</span>
@@ -179,7 +176,7 @@
                 </label>
 
                 <label class="switch-row">
-                    <span><i class="fa-solid fa-right-left" style="color:#fbbf24;"></i> Modo Espejo (Alinear a la derecha)</span>
+                    <span><i class="fa-solid fa-right-left" style="color:#fbbf24;"></i> Modo Espejo (Overlay Individual)</span>
                     <input type="checkbox" id="cfg-mirror" onchange="guardarConfig()">
                 </label>
 
@@ -199,7 +196,6 @@
             <div class="card">
                 <h3><i class="fa-solid fa-shield" style="color:#ffd700;"></i> Equipos Activos y Palabras Clave</h3>
 
-                <!-- EQUIPO 1 -->
                 <div style="background:#12121a; padding:14px; border-radius:10px; border:1px solid #2c2c3c; margin-bottom:14px;">
                     <div class="team-row">
                         <div style="flex:1;">
@@ -207,7 +203,7 @@
                             <input type="text" id="t1-name" value="MÉXICO" onchange="guardarConfig()">
                         </div>
                         <div style="width:110px;">
-                            <label>Sigla (Overlay)</label>
+                            <label>Sigla</label>
                             <input type="text" id="t1-short" value="MÉX" maxlength="6" onchange="guardarConfig()">
                         </div>
                         <div style="width:90px;">
@@ -216,7 +212,7 @@
                         </div>
                     </div>
                     <input type="hidden" id="t1-type" value="flag">
-                    <input type="hidden" id="t1-bg" value="#006847">
+                    <input type="hidden" id="t1-bg" value="#009e49">
                     <input type="hidden" id="t1-txt" value="#ffffff">
                     <input type="hidden" id="t1-brd" value="#ffffff">
                     <div class="flag-preview-box">
@@ -227,7 +223,6 @@
                     <input type="text" id="t1-kw" value="mexico, méxico, mex, 1, tacos" style="margin-bottom:0;" onchange="guardarConfig()">
                 </div>
 
-                <!-- EQUIPO 2 -->
                 <div style="background:#12121a; padding:14px; border-radius:10px; border:1px solid #2c2c3c;">
                     <div class="team-row">
                         <div style="flex:1;">
@@ -235,7 +230,7 @@
                             <input type="text" id="t2-name" value="PERÚ" onchange="guardarConfig()">
                         </div>
                         <div style="width:110px;">
-                            <label>Sigla (Overlay)</label>
+                            <label>Sigla</label>
                             <input type="text" id="t2-short" value="PER" maxlength="6" onchange="guardarConfig()">
                         </div>
                         <div style="width:90px;">
@@ -244,7 +239,7 @@
                         </div>
                     </div>
                     <input type="hidden" id="t2-type" value="flag">
-                    <input type="hidden" id="t2-bg" value="#d91023">
+                    <input type="hidden" id="t2-bg" value="#e11d48">
                     <input type="hidden" id="t2-txt" value="#ffffff">
                     <input type="hidden" id="t2-brd" value="#ffffff">
                     <div class="flag-preview-box">
@@ -266,7 +261,7 @@
         <div class="card">
             <h3><i class="fa-solid fa-ranking-star" style="color:#ffd700;"></i> Donadores Activos en Esta Ronda (<span id="round-count">0</span>)</h3>
             <div class="round-list" id="round-list"></div>
-            <button class="btn-reset" onclick="limpiarRonda()"><i class="fa-solid fa-rotate-left"></i> Nueva Ronda (Reiniciar Monedas y Direcciones)</button>
+            <button class="btn-reset" onclick="limpiarRonda()"><i class="fa-solid fa-rotate-left"></i> Nueva Ronda (Reiniciar Puntos y Direcciones)</button>
         </div>
     </div>
 
@@ -285,7 +280,7 @@
                     ${teamObj.shortTag || teamObj.flagCode.toUpperCase()}
                 </span>`;
             }
-            return `<span class="team-tag-pill" style="background:${teamObj.bgColor || '#1e293b'}; color:${teamObj.textColor || '#fff'}; border-color:${teamObj.borderColor || 'rgba(255,255,255,0.3)'};">
+            return `<span class="team-tag-pill" style="background:${teamObj.bgColor || '#1e293b'}; color:${teamObj.textColor || '#ffffff'}; border-color:${teamObj.borderColor || 'rgba(255,255,255,0.3)'};">
                 ${teamObj.shortTag || teamObj.name || 'EQ'}
             </span>`;
         }
@@ -294,6 +289,9 @@
             if (!cfg) return;
             activePresetId = cfg.activePreset || "";
             document.getElementById('cfg-limit').value = cfg.displayLimit || 3;
+            document.getElementById('cfg-show-mvp-list').checked = !!cfg.showMvpList;
+            document.getElementById('cfg-show-group-tops').checked = cfg.showGroupTops !== false;
+            document.getElementById('cfg-swap-sides').checked = !!cfg.swapSides;
             document.getElementById('cfg-show-flags').checked = cfg.showFlags !== false;
             document.getElementById('cfg-show-directions').checked = cfg.showDirections !== false;
             document.getElementById('cfg-mirror').checked = !!cfg.mirrorMode;
@@ -302,7 +300,7 @@
             document.getElementById('t1-short').value = cfg.team1?.shortTag || "MÉX";
             document.getElementById('t1-flag').value = cfg.team1?.flagCode || "mx";
             document.getElementById('t1-type').value = cfg.team1?.badgeType || "flag";
-            document.getElementById('t1-bg').value = cfg.team1?.bgColor || "#006847";
+            document.getElementById('t1-bg').value = cfg.team1?.bgColor || "#009e49";
             document.getElementById('t1-txt').value = cfg.team1?.textColor || "#ffffff";
             document.getElementById('t1-brd').value = cfg.team1?.borderColor || "#ffffff";
             document.getElementById('t1-kw').value = cfg.team1?.keywords || "";
@@ -311,7 +309,7 @@
             document.getElementById('t2-short').value = cfg.team2?.shortTag || "PER";
             document.getElementById('t2-flag').value = cfg.team2?.flagCode || "pe";
             document.getElementById('t2-type').value = cfg.team2?.badgeType || "flag";
-            document.getElementById('t2-bg').value = cfg.team2?.bgColor || "#d91023";
+            document.getElementById('t2-bg').value = cfg.team2?.bgColor || "#e11d48";
             document.getElementById('t2-txt').value = cfg.team2?.textColor || "#ffffff";
             document.getElementById('t2-brd').value = cfg.team2?.borderColor || "#ffffff";
             document.getElementById('t2-kw').value = cfg.team2?.keywords || "";
@@ -354,9 +352,9 @@
             forzarSincronizacion = true;
             socket.emit('penales_aplicar_preset', presetId);
             const msg = document.getElementById('save-msg');
-            msg.innerText = "✅ ¡Perfil cargado con sus colores y siglas oficiales!";
+            msg.innerText = "✅ ¡Perfil guardado automáticamente!";
             msg.style.display = 'block';
-            setTimeout(() => msg.style.display = 'none', 2200);
+            setTimeout(() => msg.style.display = 'none', 2000);
         }
 
         socket.on('penales_data_update', (payload) => {
@@ -406,11 +404,11 @@
                         <strong style="font-size:13px;">${u.displayName}</strong>
                         ${teamHtml}
                         ${dirHtml}
-                        <span style="color:#ffd700; font-weight:800; font-size:13px;"><i class="fa-solid fa-coins"></i> ${u.coins.toLocaleString()}</span>
+                        <span style="color:#ffd700; font-weight:800; font-size:13px;">${u.coins.toLocaleString()} PTS</span>
                     </div>
                     <div style="display:flex; gap:6px;">
-                        <button class="btn-mini" title="+10 monedas" onclick="ajustarCoins('${u.userKey}', 10)">+10</button>
-                        <button class="btn-mini" title="-10 monedas" onclick="ajustarCoins('${u.userKey}', -10)">-10</button>
+                        <button class="btn-mini" title="+10 puntos" onclick="ajustarCoins('${u.userKey}', 10)">+10</button>
+                        <button class="btn-mini" title="-10 puntos" onclick="ajustarCoins('${u.userKey}', -10)">-10</button>
                         <button class="btn-mini del" title="Quitar" onclick="eliminarUser('${u.userKey}')"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                 </div>`;
@@ -424,6 +422,9 @@
             const payload = {
                 activePreset: activePresetId,
                 displayLimit: Math.min(10, Math.max(1, parseInt(document.getElementById('cfg-limit').value) || 3)),
+                showMvpList: document.getElementById('cfg-show-mvp-list').checked,
+                showGroupTops: document.getElementById('cfg-show-group-tops').checked,
+                swapSides: document.getElementById('cfg-swap-sides').checked,
                 showFlags: document.getElementById('cfg-show-flags').checked,
                 showDirections: showDir,
                 mirrorMode: document.getElementById('cfg-mirror').checked,
@@ -432,7 +433,7 @@
                     shortTag: (document.getElementById('t1-short').value.trim() || "EQ1").toUpperCase(),
                     flagCode: document.getElementById('t1-flag').value.trim() || "mx",
                     badgeType: document.getElementById('t1-type').value || "tag",
-                    bgColor: document.getElementById('t1-bg').value || "#006847",
+                    bgColor: document.getElementById('t1-bg').value || "#009e49",
                     textColor: document.getElementById('t1-txt').value || "#ffffff",
                     borderColor: document.getElementById('t1-brd').value || "#ffffff",
                     keywords: document.getElementById('t1-kw').value
@@ -442,7 +443,7 @@
                     shortTag: (document.getElementById('t2-short').value.trim() || "EQ2").toUpperCase(),
                     flagCode: document.getElementById('t2-flag').value.trim() || "pe",
                     badgeType: document.getElementById('t2-type').value || "tag",
-                    bgColor: document.getElementById('t2-bg').value || "#d91023",
+                    bgColor: document.getElementById('t2-bg').value || "#e11d48",
                     textColor: document.getElementById('t2-txt').value || "#ffffff",
                     borderColor: document.getElementById('t2-brd').value || "#ffffff",
                     keywords: document.getElementById('t2-kw').value
