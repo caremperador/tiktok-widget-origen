@@ -31,14 +31,25 @@ function normalizarTexto(str) {
         .trim();
 }
 
-function limpiarNombreUsuario(raw) {
-    if (!raw) return "JUGADOR";
-    const norm = raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
-    const clean = norm.replace(/[^a-zA-Z0-9ñÑ\s]/g, "").replace(/\s+/g, " ").trim();
-    return clean.length > 0 ? clean.toUpperCase() : "JUGADOR";
+function limpiarArrobaUsuario(userKey) {
+    if (!userKey) return "@USUARIO";
+    const cleanHandle = String(userKey)
+        .replace(/^@+/, "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9._]/g, "")
+        .trim();
+    return cleanHandle ? `@${cleanHandle.toUpperCase()}` : "@USUARIO";
 }
 
-// Perfiles Predeterminados (Banderas reales para países + Etiquetas de color con siglas para clubes/jugadores)
+function limpiarNombreUsuario(rawName, userKey = "") {
+    const fallbackHandle = limpiarArrobaUsuario(userKey);
+    if (!rawName) return fallbackHandle;
+    const norm = rawName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    const clean = norm.replace(/[^a-zA-Z0-9ñÑ\s]/g, "").replace(/\s+/g, " ").trim();
+    return clean.length > 0 ? clean.toUpperCase() : fallbackHandle;
+}
+
 const PRESETS_PERFILES = {
     mx_vs_pe: {
         id: "mx_vs_pe",
@@ -48,7 +59,7 @@ const PRESETS_PERFILES = {
             shortTag: "MÉX",
             badgeType: "flag",
             flagCode: "mx",
-            bgColor: "#006847",
+            bgColor: "#009e49",
             textColor: "#ffffff",
             borderColor: "#ffffff",
             keywords: "mexico, méxico, mex, viva mexico, arriba mexico, 1, tacos"
@@ -58,7 +69,7 @@ const PRESETS_PERFILES = {
             shortTag: "PER",
             badgeType: "flag",
             flagCode: "pe",
-            bgColor: "#d91023",
+            bgColor: "#e11d48",
             textColor: "#ffffff",
             borderColor: "#ffffff",
             keywords: "peru, perú, per, peru campeon, arriba peru, viva peru, 2, ceviche"
@@ -72,8 +83,8 @@ const PRESETS_PERFILES = {
             shortTag: "U",
             badgeType: "tag",
             flagCode: "pe",
-            bgColor: "#f5e6c4",
-            textColor: "#8b0000",
+            bgColor: "#e6c98a",
+            textColor: "#6b0000",
             borderColor: "#8b0000",
             keywords: "u, la u, dale u, y dale u, crema, cremas, universitario, garra crema, 1"
         },
@@ -106,8 +117,8 @@ const PRESETS_PERFILES = {
             shortTag: "RIV",
             badgeType: "tag",
             flagCode: "ar",
-            bgColor: "#ffffff",
-            textColor: "#dc2626",
+            bgColor: "#e2e8f0",
+            textColor: "#b91c1c",
             borderColor: "#dc2626",
             keywords: "river, river plate, dale river, millonario, gallina, banda, carp, 2"
         }
@@ -120,7 +131,7 @@ const PRESETS_PERFILES = {
             shortTag: "BAR",
             badgeType: "tag",
             flagCode: "es",
-            bgColor: "linear-gradient(135deg, #1e3a8a 0%, #991b1b 100%)",
+            bgColor: "linear-gradient(90deg, #1e3a8a 0%, #991b1b 100%)",
             textColor: "#ffd700",
             borderColor: "#ffd700",
             keywords: "barca, barça, barcelona, visca barca, culer, cule, blaugrana, fcb, 1"
@@ -130,7 +141,7 @@ const PRESETS_PERFILES = {
             shortTag: "RMA",
             badgeType: "tag",
             flagCode: "es",
-            bgColor: "#ffffff",
+            bgColor: "#f8fafc",
             textColor: "#0f172a",
             borderColor: "#eab308",
             keywords: "madrid, real madrid, hala madrid, merengue, blanco, rma, 2"
@@ -170,7 +181,10 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         displayLimit: 3,
         showFlags: true,
         showDirections: true,
+        showGroupTops: true,
+        showMvpList: false,
         mirrorMode: false,
+        swapSides: false,
         team1: { ...baseMxPe.team1 },
         team2: { ...baseMxPe.team2 },
         dirKeywords: {
@@ -203,9 +217,89 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         res.sendFile(path.join(__dirname, 'overlays', 'top_penales.html'));
     });
 
+    app.get('/top_penales_grupos', (req, res) => {
+        res.sendFile(path.join(__dirname, 'overlays', 'top_penales_grupos.html'));
+    });
+
+    function construirBadgeEquipo(teamCfg) {
+        const code = resolverCodigoBandera(teamCfg.flagCode) || "mx";
+        return {
+            teamName: teamCfg.name || "EQUIPO",
+            shortTag: (teamCfg.shortTag || teamCfg.name || "EQ").toUpperCase(),
+            badgeType: teamCfg.badgeType || "tag",
+            flagCode: code,
+            bgColor: teamCfg.bgColor || "#1e293b",
+            textColor: teamCfg.textColor || "#ffffff",
+            borderColor: teamCfg.borderColor || "rgba(255,255,255,0.3)"
+        };
+    }
+
+    function calcularTotalesGrupales() {
+        const cfg = configGlobal.topPenales || defaultPenalesConfig;
+        const badge1 = construirBadgeEquipo(cfg.team1 || {});
+        const badge2 = construirBadgeEquipo(cfg.team2 || {});
+
+        let team1Points = 0;
+        let team2Points = 0;
+
+        const list1 = [];
+        const list2 = [];
+        const allRanked = [];
+
+        for (const [userKey, u] of Object.entries(penalesRound)) {
+            const pts = Number(u.coins) || 0;
+            const safeName = limpiarNombreUsuario(u.displayName, userKey);
+            const activeBadge = u.teamSlot === 1 ? badge1 : (u.teamSlot === 2 ? badge2 : null);
+            const itemObj = {
+                userKey,
+                ...u,
+                displayName: safeName,
+                teamBadge: activeBadge,
+                points: pts
+            };
+
+            if (pts > 0) allRanked.push(itemObj);
+
+            if (u.teamSlot === 1) {
+                team1Points += pts;
+                if (pts > 0) list1.push(itemObj);
+            } else if (u.teamSlot === 2) {
+                team2Points += pts;
+                if (pts > 0) list2.push(itemObj);
+            }
+        }
+
+        list1.sort((a, b) => b.points - a.points);
+        list2.sort((a, b) => b.points - a.points);
+        allRanked.sort((a, b) => b.points - a.points);
+
+        const leadingTeam = team1Points > team2Points ? 1 : (team2Points > team1Points ? 2 : 0);
+
+        let mvpUser = null;
+        if (leadingTeam === 1 && list1.length > 0) {
+            mvpUser = list1[0];
+        } else if (leadingTeam === 2 && list2.length > 0) {
+            mvpUser = list2[0];
+        } else if (allRanked.length > 0) {
+            mvpUser = allRanked[0];
+        }
+
+        return {
+            team1Points,
+            team2Points,
+            totalPoints: team1Points + team2Points,
+            leadingTeam,
+            top3Team1: list1.slice(0, 3),
+            top3Team2: list2.slice(0, 3),
+            mvpUser,
+            mvpRanking: allRanked.slice(0, 5)
+        };
+    }
+
     function getPenalesPayload() {
         return {
             round: penalesRound,
+            totals: calcularTotalesGrupales(),
             config: configGlobal.topPenales,
             presets: PRESETS_PERFILES
         };
@@ -232,19 +326,6 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         });
     }
 
-    function construirBadgeEquipo(teamCfg) {
-        const code = resolverCodigoBandera(teamCfg.flagCode) || "mx";
-        return {
-            teamName: teamCfg.name || "EQUIPO",
-            shortTag: (teamCfg.shortTag || teamCfg.name || "EQ").toUpperCase(),
-            badgeType: teamCfg.badgeType || "tag",
-            flagCode: code,
-            bgColor: teamCfg.bgColor || "#1e293b",
-            textColor: teamCfg.textColor || "#ffffff",
-            borderColor: teamCfg.borderColor || "rgba(255,255,255,0.3)"
-        };
-    }
-
     function onChat(data) {
         if (!data || !data.uniqueId) return;
         const userKey = data.uniqueId;
@@ -255,31 +336,34 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         let huboCambio = false;
 
         if (!userPreferences[userKey]) {
-            userPreferences[userKey] = { teamBadge: null, shotDirection: "" };
+            userPreferences[userKey] = { teamSlot: null, teamBadge: null, shotDirection: "" };
         }
 
-        if (coincidePalabraClave(comentario, cfg.team1.keywords)) {
+        if (coincidePalabraClave(comentario, cfg.team1?.keywords)) {
+            userPreferences[userKey].teamSlot = 1;
             userPreferences[userKey].teamBadge = construirBadgeEquipo(cfg.team1);
             huboCambio = true;
-        } else if (coincidePalabraClave(comentario, cfg.team2.keywords)) {
+        } else if (coincidePalabraClave(comentario, cfg.team2?.keywords)) {
+            userPreferences[userKey].teamSlot = 2;
             userPreferences[userKey].teamBadge = construirBadgeEquipo(cfg.team2);
             huboCambio = true;
         }
 
         if (cfg.showDirections !== false) {
-            if (coincidePalabraClave(comentario, cfg.dirKeywords.left)) {
+            if (coincidePalabraClave(comentario, cfg.dirKeywords?.left)) {
                 userPreferences[userKey].shotDirection = "LEFT";
                 huboCambio = true;
-            } else if (coincidePalabraClave(comentario, cfg.dirKeywords.center)) {
+            } else if (coincidePalabraClave(comentario, cfg.dirKeywords?.center)) {
                 userPreferences[userKey].shotDirection = "CENTER";
                 huboCambio = true;
-            } else if (coincidePalabraClave(comentario, cfg.dirKeywords.right)) {
+            } else if (coincidePalabraClave(comentario, cfg.dirKeywords?.right)) {
                 userPreferences[userKey].shotDirection = "RIGHT";
                 huboCambio = true;
             }
         }
 
         if (huboCambio && penalesRound[userKey]) {
+            penalesRound[userKey].teamSlot = userPreferences[userKey].teamSlot;
             penalesRound[userKey].teamBadge = userPreferences[userKey].teamBadge;
             penalesRound[userKey].shotDirection = userPreferences[userKey].shotDirection;
             emitPenalesUpdate();
@@ -289,22 +373,28 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
     function onGift({ userKey, rawName, avatar, coins }) {
         if (!userKey || !coins || coins <= 0) return;
 
-        const cleanName = limpiarNombreUsuario(rawName || userKey);
-        const prefs = userPreferences[userKey] || { teamBadge: null, shotDirection: "" };
+        const cleanName = limpiarNombreUsuario(rawName, userKey);
+        const prefs = userPreferences[userKey] || { teamSlot: null, teamBadge: null, shotDirection: "" };
 
         if (!penalesRound[userKey]) {
             penalesRound[userKey] = {
                 displayName: cleanName,
                 avatar: avatar || "",
                 coins: 0,
+                teamSlot: prefs.teamSlot,
                 teamBadge: prefs.teamBadge,
                 shotDirection: prefs.shotDirection
             };
         } else {
             penalesRound[userKey].displayName = cleanName;
             if (avatar) penalesRound[userKey].avatar = avatar;
-            if (prefs.teamBadge) penalesRound[userKey].teamBadge = prefs.teamBadge;
-            if (prefs.shotDirection) penalesRound[userKey].shotDirection = prefs.shotDirection;
+            if (prefs.teamSlot) {
+                penalesRound[userKey].teamSlot = prefs.teamSlot;
+                penalesRound[userKey].teamBadge = prefs.teamBadge;
+            }
+            if (prefs.shotDirection) {
+                penalesRound[userKey].shotDirection = prefs.shotDirection;
+            }
         }
 
         penalesRound[userKey].coins += coins;
@@ -318,18 +408,20 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             const preset = PRESETS_PERFILES[presetId];
             if (!preset) return;
 
-            const oldT1Name = configGlobal.topPenales.team1?.name;
-            const oldT2Name = configGlobal.topPenales.team2?.name;
-
             configGlobal.topPenales.activePreset = preset.id;
             configGlobal.topPenales.team1 = { ...preset.team1 };
             configGlobal.topPenales.team2 = { ...preset.team2 };
 
+            userPreferences = {};
+
             for (const uData of Object.values(penalesRound)) {
-                if (uData.teamBadge?.teamName === oldT1Name) {
+                if (uData.teamSlot === 1) {
                     uData.teamBadge = construirBadgeEquipo(preset.team1);
-                } else if (uData.teamBadge?.teamName === oldT2Name) {
+                } else if (uData.teamSlot === 2) {
                     uData.teamBadge = construirBadgeEquipo(preset.team2);
+                } else {
+                    uData.teamSlot = null;
+                    uData.teamBadge = null;
                 }
             }
 
@@ -348,6 +440,9 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             configGlobal.topPenales = {
                 ...configGlobal.topPenales,
                 ...nuevaCfg,
+                swapSides: !!nuevaCfg.swapSides,
+                showGroupTops: nuevaCfg.showGroupTops !== false,
+                showMvpList: !!nuevaCfg.showMvpList,
                 team1: {
                     ...prevT1,
                     ...(nuevaCfg.team1 || {}),
@@ -363,6 +458,15 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
                     ...(nuevaCfg.dirKeywords || {})
                 }
             };
+
+            for (const uData of Object.values(penalesRound)) {
+                if (uData.teamSlot === 1) {
+                    uData.teamBadge = construirBadgeEquipo(configGlobal.topPenales.team1);
+                } else if (uData.teamSlot === 2) {
+                    uData.teamBadge = construirBadgeEquipo(configGlobal.topPenales.team2);
+                }
+            }
+
             guardarEnArchivo(true);
             emitPenalesUpdate();
         });
@@ -393,9 +497,10 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             const kw2 = (cfg.team2.keywords || "2").split(',')[0].trim();
 
             const demos = [
-                { key: "demo_t1", name: "🔥𝕰𝖑_𝕮𝖗𝖆𝖈𝖐_01★", cmdTeam: `vamos ${kw1} campeon`, cmdDir: "derecha", coins: 500, avatar: "https://i.pravatar.cc/150?img=11" },
-                { key: "demo_t2", name: "⚽★Capi_Gol_99⚡", cmdTeam: `arriba ${kw2}!`, cmdDir: "izquierda", coins: 350, avatar: "https://i.pravatar.cc/150?img=33" },
-                { key: "demo_sin", name: "✨~Luisito~✨", cmdTeam: "", cmdDir: "", coins: 120, avatar: "https://i.pravatar.cc/150?img=12" }
+                { key: "crack_tiktok_1", name: "🔥⚽𝕰𝖑_𝕮𝖗𝖆𝖈𝖐_01★", cmdTeam: `vamos ${kw1} campeon`, cmdDir: "derecha", coins: 500, avatar: "https://i.pravatar.cc/150?img=11" },
+                { key: "solosimbolos99", name: "🔥⚡★✨💀", cmdTeam: `arriba ${kw2}!`, cmdDir: "izquierda", coins: 3500, avatar: "https://i.pravatar.cc/150?img=33" },
+                { key: "toro_gol_pe", name: "⚡Toro_Gol★", cmdTeam: `dale ${kw1}`, cmdDir: "centro", coins: 250, avatar: "https://i.pravatar.cc/150?img=15" },
+                { key: "blanquirrojo_9", name: "🔥Blanquirrojo_9★", cmdTeam: `vamos ${kw2}`, cmdDir: "derecha", coins: 4200, avatar: "https://i.pravatar.cc/150?img=22" }
             ];
             const pick = demos[Math.floor(Math.random() * demos.length)];
             if (pick.cmdTeam) onChat({ uniqueId: pick.key, comment: pick.cmdTeam });
