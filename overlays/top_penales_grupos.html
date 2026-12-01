@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Overlay Grupal - Penales</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: transparent;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            padding: 16px;
+            user-select: none;
+        }
+
+        /* Barra más ancha para que siempre haya espacio holgado para ambos puntajes */
+        .versus-wrapper {
+            width: 580px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .score-bar {
+            position: relative;
+            width: 100%;
+            height: 50px;
+            display: flex;
+            background: rgba(14, 18, 28, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+        }
+
+        .bar-side {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .bar-left {
+            width: 50%;
+            justify-content: flex-start;
+            padding: 0 14px;
+            border-right: 2.5px solid #ffffff;
+            z-index: 2;
+        }
+
+        .bar-right {
+            width: 50%;
+            justify-content: flex-end;
+            padding: 0 14px;
+            z-index: 1;
+        }
+
+        .side-content {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bar-right .side-content {
+            flex-direction: row-reverse;
+        }
+
+        .team-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 22px;
+            padding: 0 7px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+            flex-shrink: 0;
+        }
+
+        .team-pill.flag-mode {
+            background: rgba(10, 15, 26, 0.86);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+        }
+
+        .team-pill.flag-mode img {
+            width: 16px;
+            height: 11px;
+            border-radius: 2px;
+            object-fit: cover;
+        }
+
+        .pts-text {
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            transition: color 0.2s ease, text-shadow 0.2s ease;
+        }
+
+        .pts-text.on-dark {
+            color: #ffffff;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.92), 1px 1px 0 rgba(0, 0, 0, 0.95);
+        }
+
+        .pts-text.on-light {
+            color: #090d16;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.9);
+        }
+
+        .pts-suffix {
+            font-size: 10px;
+            font-weight: 900;
+            opacity: 0.92;
+            margin-left: 3px;
+        }
+
+        .center-vs {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 6;
+            background: #0d1322;
+            color: #ffd700;
+            border: 2px solid #ffd700;
+            border-radius: 999px;
+            padding: 2px 9px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+            transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+
+        /* FILA INFERIOR: SOLO CARITAS TOP 1 > TOP 2 > TOP 3 POR EQUIPO */
+        .avatars-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 4px;
+        }
+
+        .team-avatars {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .team-avatars.right {
+            flex-direction: row-reverse;
+        }
+
+        .av-circle {
+            border-radius: 50%;
+            object-fit: cover;
+            background: rgba(15, 23, 42, 0.85);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+        }
+
+        .av-top-1 {
+            width: 38px;
+            height: 38px;
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.45);
+        }
+
+        .av-top-2 {
+            width: 30px;
+            height: 30px;
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            opacity: 0.92;
+        }
+
+        .av-top-3 {
+            width: 24px;
+            height: 24px;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            opacity: 0.8;
+        }
+
+        /* LISTADO MVP COLOREADO POR EQUIPO */
+        .mvp-list-panel {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .mvp-list-panel.visible {
+            display: flex;
+        }
+
+        .mvp-row-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .mvp-row-item.is-mvp {
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 16px rgba(255, 215, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.7);
+            transform: scale(1.01);
+        }
+
+        .mvp-item-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .mvp-item-av {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid rgba(255, 255, 255, 0.75);
+            background: rgba(10, 15, 26, 0.75);
+            flex-shrink: 0;
+        }
+
+        .mvp-row-item.is-mvp .mvp-item-av {
+            border: 2px solid #ffd700;
+        }
+
+        .mvp-item-name {
+            font-size: 12px;
+            font-weight: 900;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 195px;
+        }
+
+        .mvp-item-name.on-dark {
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 1px 1px 0 rgba(0, 0, 0, 0.9);
+        }
+
+        .mvp-item-name.on-light {
+            color: #090d16;
+            text-shadow: 0 0 7px rgba(255, 255, 255, 0.95);
+        }
+
+        .mvp-badge-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: #ffd700;
+            color: #090d16;
+            border: 1px solid #000;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .mvp-item-pts {
+            font-size: 12.5px;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .mvp-item-pts.on-dark {
+            color: #ffd700;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 1px 1px 0 rgba(0, 0, 0, 0.9);
+        }
+
+        .mvp-item-pts.on-light {
+            color: #090d16;
+            text-shadow: 0 0 7px rgba(255, 255, 255, 0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="versus-wrapper" id="versus-wrapper">
+        <div class="score-bar">
+            <div class="bar-side bar-left" id="bar-left">
+                <div class="side-content">
+                    <span id="pill-left"></span>
+                    <span class="pts-text on-dark" id="pts-left-wrap"><span id="pts-left">0</span><span class="pts-suffix">PTS</span></span>
+                </div>
+            </div>
+
+            <div class="bar-side bar-right" id="bar-right">
+                <div class="side-content">
+                    <span id="pill-right"></span>
+                    <span class="pts-text on-dark" id="pts-right-wrap"><span id="pts-right">0</span><span class="pts-suffix">PTS</span></span>
+                </div>
+            </div>
+
+            <div class="center-vs" id="center-vs">VS</div>
+        </div>
+
+        <div class="avatars-row" id="avatars-row">
+            <div class="team-avatars" id="avatars-left"></div>
+            <div class="team-avatars right" id="avatars-right"></div>
+        </div>
+
+        <div class="mvp-list-panel" id="mvp-list-panel"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%2394a3b8'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+
+        function formatPts(n) {
+            return (Number(n) || 0).toLocaleString('es-PE');
+        }
+
+        function esFondoClaro(bgStr) {
+            if (!bgStr) return false;
+            const lower = bgStr.toLowerCase();
+            if (lower.includes('gradient')) return false;
+            const hexMatch = lower.match(/#([0-9a-f]{6})/);
+            if (!hexMatch) return false;
+            const hex = hexMatch[1];
+            const r = parseInt(hex.substring(0, 2), 16);
+            const g = parseInt(hex.substring(2, 4), 16);
+            const b = parseInt(hex.substring(4, 6), 16);
+            const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            return luminancia > 0.62;
+        }
+
+        function aplicarContrasteTexto(wrapEl, teamCfg) {
+            const claro = esFondoClaro(teamCfg?.bgColor);
+            wrapEl.classList.toggle('on-light', claro);
+            wrapEl.classList.toggle('on-dark', !claro);
+        }
+
+        function renderTeamPill(teamCfg, showFlags) {
+            if (!showFlags || !teamCfg) return '';
+            if (teamCfg.badgeType === 'flag' && teamCfg.flagCode) {
+                return `<span class="team-pill flag-mode">
+                    <img src="https://flagcdn.com/w40/${teamCfg.flagCode.toLowerCase()}.png" alt="">
+                    ${teamCfg.shortTag || teamCfg.flagCode.toUpperCase()}
+                </span>`;
+            }
+            const isGradient = (teamCfg.bgColor || '').includes('gradient');
+            const bgStyle = isGradient ? `background:${teamCfg.bgColor};` : `background-color:${teamCfg.bgColor || '#1e293b'};`;
+            return `<span class="team-pill" style="${bgStyle} color:${teamCfg.textColor || '#ffffff'}; border:1px solid ${teamCfg.borderColor || 'rgba(255,255,255,0.25)'};">
+                ${teamCfg.shortTag || teamCfg.name || 'EQ'}
+            </span>`;
+        }
+
+        function applyBarBackground(el, teamCfg, fallbackColor) {
+            const bg = teamCfg?.bgColor || fallbackColor;
+            if (bg.includes('gradient')) {
+                el.style.background = bg;
+            } else {
+                el.style.background = '';
+                el.style.backgroundColor = bg;
+            }
+        }
+
+        function renderTopAvatars(list) {
+            const sizes = ['av-top-1', 'av-top-2', 'av-top-3'];
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                const item = list[i];
+                const src = (item && item.avatar) ? item.avatar : defaultAvatar;
+                html += `<img src="${src}" class="av-circle ${sizes[i]}" onerror="this.onerror=null;this.src='${defaultAvatar}';">`;
+            }
+            return html;
+        }
+
+        function getRowBackgroundStyle(badge) {
+            if (!badge || !badge.bgColor) return "background: rgba(15, 23, 42, 0.88);";
+            if (badge.bgColor.includes('gradient')) return `background: ${badge.bgColor};`;
+            return `background-color: ${badge.bgColor};`;
+        }
+
+        function renderMvpList(totals, showFlags) {
+            const panel = document.getElementById('mvp-list-panel');
+            const ranking = totals.mvpRanking || [];
+            const mvpKey = totals.mvpUser ? totals.mvpUser.userKey : null;
+
+            if (ranking.length === 0) {
+                panel.innerHTML = `<div style="font-size:11px; color:#cbd5e1; background:rgba(15,23,42,0.85); border-radius:8px; text-align:center; padding:8px;">Esperando donadores para definir al MVP...</div>`;
+                return;
+            }
+
+            panel.innerHTML = ranking.map((u) => {
+                const isMvp = u.userKey === mvpKey;
+                const badge = u.teamBadge;
+                const claro = esFondoClaro(badge?.bgColor);
+                const textTone = claro ? 'on-light' : 'on-dark';
+                const rowBg = getRowBackgroundStyle(badge);
+                const pillHtml = renderTeamPill(badge, showFlags);
+                const mvpTag = isMvp ? `<span class="mvp-badge-tag"><i class="fa-solid fa-crown"></i> MVP PATEA</span>` : '';
+                const src = u.avatar || defaultAvatar;
+
+                return `
+                <div class="mvp-row-item ${isMvp ? 'is-mvp' : ''}" style="${rowBg}">
+                    <div class="mvp-item-left">
+                        <img src="${src}" class="mvp-item-av" onerror="this.onerror=null;this.src='${defaultAvatar}';">
+                        ${pillHtml}
+                        <span class="mvp-item-name ${textTone}">${u.displayName}</span>
+                        ${mvpTag}
+                    </div>
+                    <span class="mvp-item-pts ${textTone}">${formatPts(u.points)} PTS</span>
+                </div>`;
+            }).join('');
+        }
+
+        socket.on('penales_data_update', (payload) => {
+            if (!payload) return;
+            const cfg = payload.config || {};
+            const totals = payload.totals || {};
+            const showFlags = cfg.showFlags !== false;
+            const swapped = !!cfg.swapSides;
+            const showTops = cfg.showGroupTops !== false;
+            const showMvpList = !!cfg.showMvpList;
+
+            const t1 = cfg.team1 || { name: "EQUIPO 1", shortTag: "EQ1", bgColor: "#009e49" };
+            const t2 = cfg.team2 || { name: "EQUIPO 2", shortTag: "EQ2", bgColor: "#e11d48" };
+
+            const pts1 = Number(totals.team1Points) || 0;
+            const pts2 = Number(totals.team2Points) || 0;
+            const top3_1 = totals.top3Team1 || [];
+            const top3_2 = totals.top3Team2 || [];
+
+            const leftTeam = swapped ? t2 : t1;
+            const rightTeam = swapped ? t1 : t2;
+            const leftPts = swapped ? pts2 : pts1;
+            const rightPts = swapped ? pts1 : pts2;
+            const leftTop3 = swapped ? top3_2 : top3_1;
+            const rightTop3 = swapped ? top3_1 : top3_2;
+
+            document.getElementById('pill-left').innerHTML = renderTeamPill(leftTeam, showFlags);
+            document.getElementById('pill-right').innerHTML = renderTeamPill(rightTeam, showFlags);
+
+            document.getElementById('pts-left').innerText = formatPts(leftPts);
+            document.getElementById('pts-right').innerText = formatPts(rightPts);
+
+            applyBarBackground(document.getElementById('bar-left'), leftTeam, '#009e49');
+            applyBarBackground(document.getElementById('bar-right'), rightTeam, '#e11d48');
+
+            aplicarContrasteTexto(document.getElementById('pts-left-wrap'), leftTeam);
+            aplicarContrasteTexto(document.getElementById('pts-right-wrap'), rightTeam);
+
+            const avatarsRow = document.getElementById('avatars-row');
+            avatarsRow.style.display = showTops ? 'flex' : 'none';
+            if (showTops) {
+                document.getElementById('avatars-left').innerHTML = renderTopAvatars(leftTop3);
+                document.getElementById('avatars-right').innerHTML = renderTopAvatars(rightTop3);
+            }
+
+            const mvpPanel = document.getElementById('mvp-list-panel');
+            mvpPanel.classList.toggle('visible', showMvpList);
+            if (showMvpList) {
+                renderMvpList(totals, showFlags);
+            }
+
+            // Límite mínimo del 26% para que el lado con pocos puntos nunca quede aplastado ni tape su puntaje
+            const totalSum = leftPts + rightPts;
+            let pctLeft = 50;
+            if (totalSum > 0) {
+                pctLeft = (leftPts / totalSum) * 100;
+                pctLeft = Math.max(26, Math.min(74, pctLeft));
+            }
+            document.getElementById('bar-left').style.width = `${pctLeft}%`;
+            document.getElementById('bar-right').style.width = `${100 - pctLeft}%`;
+            document.getElementById('center-vs').style.left = `${pctLeft}%`;
+        });
+    </script>
+</body>
+</html>
