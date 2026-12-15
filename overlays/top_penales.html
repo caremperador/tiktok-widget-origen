@@ -9,24 +9,46 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body {
+        html, body {
+            width: 100%;
+            height: 100%;
             background: transparent;
-            font-family: 'Montserrat', sans-serif;
             overflow: hidden;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
             padding: 20px;
             user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* Marco de anclaje:
+           - Modo normal: borde izquierdo fijo, crece/ajusta hacia la derecha.
+           - Modo espejo: borde derecho fijo, crece/ajusta hacia la izquierda (nunca pasa hacia la derecha). */
+        .anchor-stage {
+            width: 390px;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+
+        .anchor-stage.mirror-mode {
+            justify-content: flex-end;
         }
 
         .overlay-wrapper {
+            position: relative;
             display: flex;
             flex-direction: column;
             align-items: flex-start;
             width: fit-content;
-            min-width: 310px;
-            max-width: 450px;
+            max-width: 100%;
         }
 
-        .overlay-wrapper.mirror-mode {
+        .anchor-stage.mirror-mode .overlay-wrapper {
             align-items: flex-end;
         }
 
@@ -40,7 +62,7 @@
             animation: penalty-bounce 1.8s ease-in-out infinite;
         }
 
-        .overlay-wrapper.mirror-mode .penalty-callout {
+        .anchor-stage.mirror-mode .penalty-callout {
             margin-left: 0;
             margin-right: 46px;
         }
@@ -66,21 +88,19 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
-            width: 100%;
-            min-width: 310px;
-            max-width: 450px;
+            width: fit-content;
+            max-width: 100%;
         }
 
-        .minimal-list.mirror-list { align-items: flex-end; }
-        .player-pill.mirror { flex-direction: row-reverse; padding: 0 8px 0 12px; }
-        .player-pill.mirror .left-group { flex-direction: row-reverse; }
-        .player-pill.mirror .right-group { flex-direction: row-reverse; }
+        .minimal-list.mirror-list {
+            align-items: flex-end;
+        }
 
         .player-pill {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 14px;
+            justify-content: flex-start;
+            gap: 10px;
             height: 46px;
             padding: 0 12px 0 8px;
             border-radius: 999px;
@@ -88,8 +108,41 @@
             border: 1px solid rgba(255, 255, 255, 0.16);
             backdrop-filter: blur(8px);
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
-            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-            width: 100%;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            width: fit-content;
+            max-width: 390px;
+        }
+
+        .anchor-stage.has-directions .player-pill {
+            width: 390px;
+            justify-content: space-between;
+        }
+
+        .player-pill.mirror {
+            flex-direction: row-reverse;
+            justify-content: flex-start;
+            padding: 0 8px 0 12px;
+        }
+
+        .anchor-stage.mirror-mode.has-directions .player-pill.mirror {
+            justify-content: space-between;
+        }
+
+        .player-pill.mirror .left-group {
+            flex-direction: row-reverse;
+            flex: 0 1 auto;
+        }
+
+        .anchor-stage.has-directions .player-pill:not(.mirror) .left-group {
+            flex: 1;
+        }
+
+        .anchor-stage.mirror-mode.has-directions .player-pill.mirror .left-group {
+            flex: 1;
+        }
+
+        .player-pill.mirror .right-group {
+            flex-direction: row-reverse;
         }
 
         .player-pill.rank-1 {
@@ -103,16 +156,17 @@
             align-items: center;
             gap: 8px;
             min-width: 0;
-            flex: 1;
+            flex: 0 1 auto;
+            overflow: hidden;
         }
 
         .rank-num {
-            width: 22px;
+            width: 24px;
             text-align: center;
-            font-size: 15px;
+            font-size: 17px;
             font-weight: 900;
             line-height: 1;
-            color: rgba(255, 255, 255, 0.72);
+            color: rgba(255, 255, 255, 0.78);
             flex-shrink: 0;
         }
 
@@ -153,7 +207,12 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 120px;
+            max-width: 145px;
+            min-width: 0;
+        }
+
+        .anchor-stage:not(.has-directions) .player-name {
+            max-width: 150px;
         }
 
         .rank-1 .player-name { color: #ffd700; font-weight: 900; }
@@ -207,17 +266,29 @@
         .right-group {
             display: flex;
             align-items: center;
+            justify-content: flex-end;
             gap: 8px;
             flex-shrink: 0;
         }
 
         .coins-tag {
-            display: flex;
+            display: inline-flex;
             align-items: center;
+            justify-content: flex-end;
             gap: 4px;
             color: #ffd700;
             font-size: 12.5px;
             font-weight: 800;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .anchor-stage.has-directions .coins-tag {
+            min-width: 58px;
+        }
+
+        .anchor-stage:not(.has-directions) .coins-tag {
+            font-size: 13px;
         }
 
         .coins-tag i { font-size: 11px; opacity: 0.95; }
@@ -227,6 +298,7 @@
             align-items: center;
             justify-content: center;
             gap: 4px;
+            width: 66px;
             min-width: 66px;
             height: 24px;
             padding: 0 8px;
@@ -236,6 +308,7 @@
             letter-spacing: 0.5px;
             text-transform: uppercase;
             transition: all 0.25s ease;
+            flex-shrink: 0;
         }
 
         .dir-pill.default-shot {
@@ -277,51 +350,56 @@
             100% { opacity: 1; }
         }
 
-        /* VISIBILIDAD MEJORADA PARA "ESPERANDO JUGADOR" */
+        /* TRANSPARENCIA SUAVE CON LECTURA CLARA PARA "ESPERANDO JUGADOR" */
         .player-pill.is-empty {
-            opacity: 0.78;
-            background: rgba(15, 23, 42, 0.76);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            opacity: 0.56;
+            background: rgba(15, 23, 42, 0.58);
+            border: 1px solid rgba(255, 255, 255, 0.16);
         }
 
         .player-pill.is-empty .rank-num {
-            color: rgba(255, 255, 255, 0.75);
+            color: rgba(255, 255, 255, 0.85);
         }
 
         .player-pill.is-empty .player-name {
-            color: #e2e8f0;
+            color: #f1f5f9;
             font-weight: 800;
             font-size: 12px;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.35px;
+            max-width: 175px;
         }
 
         .player-pill.is-empty .coins-tag {
-            color: rgba(255, 215, 0, 0.78);
+            color: #ffd700;
+            opacity: 0.85;
         }
 
         .player-pill.is-empty .dir-pill.default-shot {
             background: rgba(255, 255, 255, 0.1);
-            color: rgba(255, 255, 255, 0.72);
-            border: 1px dashed rgba(255, 255, 255, 0.28);
+            color: rgba(255, 255, 255, 0.8);
+            border: 1px dashed rgba(255, 255, 255, 0.26);
         }
     </style>
 </head>
 <body>
 
-    <div class="overlay-wrapper" id="overlay-wrapper">
-        <div class="penalty-callout" id="penalty-callout">
-            <img id="penalty-img" src="https://i.imgur.com/q6rL7sM.png" alt="Patea Penal">
+    <div class="anchor-stage has-directions" id="anchor-stage">
+        <div class="overlay-wrapper" id="overlay-wrapper">
+            <div class="penalty-callout" id="penalty-callout">
+                <img id="penalty-img" src="https://i.imgur.com/q6rL7sM.png" alt="Patea Penal">
+            </div>
+            <div class="minimal-list" id="ranking-list"></div>
         </div>
-        <div class="minimal-list" id="ranking-list"></div>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
+        const stageEl = document.getElementById('anchor-stage');
         const wrapperEl = document.getElementById('overlay-wrapper');
         const penaltyImgEl = document.getElementById('penalty-img');
         const listEl = document.getElementById('ranking-list');
-        const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%2394a3b8'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+        const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%23cbd5e1'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
 
         const PENALTY_IMG_NORMAL = "https://i.imgur.com/q6rL7sM.png";
         const PENALTY_IMG_MIRROR = "https://i.imgur.com/E7gCdzu.png";
@@ -368,7 +446,13 @@
             const showDirections = cfg.showDirections !== false;
             const mirrorMode = !!cfg.mirrorMode;
 
-            wrapperEl.className = mirrorMode ? 'overlay-wrapper mirror-mode' : 'overlay-wrapper';
+            const modeClasses = [
+                mirrorMode ? 'mirror-mode' : '',
+                showDirections ? 'has-directions' : ''
+            ].filter(Boolean).join(' ');
+
+            stageEl.className = ['anchor-stage', modeClasses].filter(Boolean).join(' ');
+            wrapperEl.className = ['overlay-wrapper', modeClasses].filter(Boolean).join(' ');
             listEl.className = mirrorMode ? 'minimal-list mirror-list' : 'minimal-list';
 
             const targetImg = mirrorMode ? PENALTY_IMG_MIRROR : PENALTY_IMG_NORMAL;
