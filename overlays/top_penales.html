@@ -17,11 +17,56 @@
             user-select: none;
         }
 
+        .overlay-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            width: fit-content;
+            min-width: 310px;
+            max-width: 450px;
+        }
+
+        .overlay-wrapper.mirror-mode {
+            align-items: flex-end;
+        }
+
+        /* BADGE PATEA PENAL SIEMPRE VISIBLE APUNTANDO AL PERFIL SIN TAPAR LA CORONA */
+        .penalty-callout {
+            position: relative;
+            z-index: 10;
+            margin-bottom: -6px;
+            margin-left: 42px;
+            pointer-events: none;
+            animation: penalty-bounce 1.8s ease-in-out infinite;
+        }
+
+        .overlay-wrapper.mirror-mode .penalty-callout {
+            margin-left: 0;
+            margin-right: 46px;
+        }
+
+        .penalty-callout img {
+            display: block;
+            width: 126px;
+            height: auto;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+            transition: transform 0.25s ease;
+        }
+
+        @keyframes penalty-bounce {
+            0%, 100% {
+                transform: translateY(-2px);
+            }
+            50% {
+                transform: translateY(-6px);
+            }
+        }
+
         .minimal-list {
             display: flex;
             flex-direction: column;
             gap: 8px;
-            width: fit-content;
+            width: 100%;
             min-width: 310px;
             max-width: 450px;
         }
@@ -39,18 +84,18 @@
             height: 46px;
             padding: 0 12px 0 8px;
             border-radius: 999px;
-            background: rgba(10, 15, 26, 0.78);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(10, 15, 26, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             backdrop-filter: blur(8px);
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
             transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
             width: 100%;
         }
 
         .player-pill.rank-1 {
-            background: linear-gradient(90deg, rgba(24, 20, 10, 0.90) 0%, rgba(12, 18, 32, 0.86) 100%);
-            border: 1.5px solid rgba(255, 215, 0, 0.85);
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6), 0 0 14px rgba(255, 215, 0, 0.25);
+            background: linear-gradient(90deg, rgba(24, 20, 10, 0.92) 0%, rgba(12, 18, 32, 0.88) 100%);
+            border: 1.5px solid rgba(255, 215, 0, 0.9);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(255, 215, 0, 0.28);
         }
 
         .left-group {
@@ -62,11 +107,12 @@
         }
 
         .rank-num {
-            width: 18px;
+            width: 22px;
             text-align: center;
-            font-size: 12px;
+            font-size: 15px;
             font-weight: 900;
-            color: rgba(255, 255, 255, 0.55);
+            line-height: 1;
+            color: rgba(255, 255, 255, 0.72);
             flex-shrink: 0;
         }
 
@@ -84,7 +130,7 @@
             height: 100%;
             border-radius: 50%;
             object-fit: cover;
-            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
         }
 
         .rank-1 .avatar-wrap img { border-color: #ffd700; }
@@ -152,9 +198,9 @@
             border-radius: 5px;
             font-size: 9px;
             font-weight: 800;
-            color: rgba(255, 255, 255, 0.5);
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px dashed rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.65);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px dashed rgba(255, 255, 255, 0.25);
             flex-shrink: 0;
         }
 
@@ -174,7 +220,7 @@
             font-weight: 800;
         }
 
-        .coins-tag i { font-size: 11px; opacity: 0.9; }
+        .coins-tag i { font-size: 11px; opacity: 0.95; }
 
         .dir-pill {
             display: inline-flex;
@@ -193,15 +239,15 @@
         }
 
         .dir-pill.default-shot {
-            background: rgba(255, 255, 255, 0.07);
-            color: rgba(255, 255, 255, 0.55);
-            border: 1px dashed rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.09);
+            color: rgba(255, 255, 255, 0.72);
+            border: 1px dashed rgba(255, 255, 255, 0.26);
         }
 
         .rank-1 .dir-pill.default-shot {
-            background: rgba(255, 215, 0, 0.14);
+            background: rgba(255, 215, 0, 0.16);
             color: #ffd700;
-            border: 1px dashed rgba(255, 215, 0, 0.55);
+            border: 1px dashed rgba(255, 215, 0, 0.6);
             animation: soft-pulse 1.3s infinite alternate;
         }
 
@@ -227,23 +273,58 @@
         }
 
         @keyframes soft-pulse {
-            0% { opacity: 0.65; }
+            0% { opacity: 0.72; }
             100% { opacity: 1; }
         }
 
-        .player-pill.is-empty { opacity: 0.42; }
-        .player-pill.is-empty .player-name { color: #94a3b8; font-weight: 700; font-size: 12px; }
+        /* VISIBILIDAD MEJORADA PARA "ESPERANDO JUGADOR" */
+        .player-pill.is-empty {
+            opacity: 0.78;
+            background: rgba(15, 23, 42, 0.76);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .player-pill.is-empty .rank-num {
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        .player-pill.is-empty .player-name {
+            color: #e2e8f0;
+            font-weight: 800;
+            font-size: 12px;
+            letter-spacing: 0.4px;
+        }
+
+        .player-pill.is-empty .coins-tag {
+            color: rgba(255, 215, 0, 0.78);
+        }
+
+        .player-pill.is-empty .dir-pill.default-shot {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.72);
+            border: 1px dashed rgba(255, 255, 255, 0.28);
+        }
     </style>
 </head>
 <body>
 
-    <div class="minimal-list" id="ranking-list"></div>
+    <div class="overlay-wrapper" id="overlay-wrapper">
+        <div class="penalty-callout" id="penalty-callout">
+            <img id="penalty-img" src="https://i.imgur.com/q6rL7sM.png" alt="Patea Penal">
+        </div>
+        <div class="minimal-list" id="ranking-list"></div>
+    </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
+        const wrapperEl = document.getElementById('overlay-wrapper');
+        const penaltyImgEl = document.getElementById('penalty-img');
         const listEl = document.getElementById('ranking-list');
-        const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%2364748b'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+        const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%2394a3b8'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+
+        const PENALTY_IMG_NORMAL = "https://i.imgur.com/q6rL7sM.png";
+        const PENALTY_IMG_MIRROR = "https://i.imgur.com/E7gCdzu.png";
 
         const DIR_MAP = {
             LEFT: { label: "IZQ", icon: "fa-arrow-left" },
@@ -287,7 +368,13 @@
             const showDirections = cfg.showDirections !== false;
             const mirrorMode = !!cfg.mirrorMode;
 
+            wrapperEl.className = mirrorMode ? 'overlay-wrapper mirror-mode' : 'overlay-wrapper';
             listEl.className = mirrorMode ? 'minimal-list mirror-list' : 'minimal-list';
+
+            const targetImg = mirrorMode ? PENALTY_IMG_MIRROR : PENALTY_IMG_NORMAL;
+            if (penaltyImgEl.src !== targetImg) {
+                penaltyImgEl.src = targetImg;
+            }
 
             const sorted = Object.entries(round)
                 .map(([key, val]) => ({ userKey: key, ...val }))
@@ -342,7 +429,7 @@
                             <div class="avatar-wrap">
                                 <img src="${defaultAvatar}">
                             </div>
-                            <span class="player-name">ESPERANDO TOP ${i + 1}</span>
+                            <span class="player-name">ESPERANDO JUGADOR</span>
                         </div>
                         <div class="right-group">
                             <span class="coins-tag"><i class="fa-solid fa-coins"></i>0</span>
