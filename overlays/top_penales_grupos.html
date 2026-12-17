@@ -8,20 +8,76 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body {
+        html, body {
+            width: 100%;
+            height: 100%;
             background: transparent;
-            font-family: 'Montserrat', sans-serif;
             overflow: hidden;
-            padding: 16px;
-            user-select: none;
         }
 
-        /* Barra más ancha para que siempre haya espacio holgado para ambos puntajes */
+        body {
+            font-family: 'Montserrat', sans-serif;
+            padding: 28px 16px 16px 16px;
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* Barra más angosta pero con espacio holgado para ambos puntajes */
         .versus-wrapper {
-            width: 580px;
+            position: relative;
+            width: 430px;
+            max-width: 100%;
             display: flex;
             flex-direction: column;
             gap: 8px;
+        }
+
+        /* FRANJA SUPERIOR DE ALTURA FIJA: NUNCA EMPUJA NI MUEVE LA BARRA */
+        .leader-callout {
+            display: flex;
+            align-items: flex-end;
+            height: 54px;
+            position: relative;
+            z-index: 10;
+            margin-bottom: -8px;
+            pointer-events: none;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .leader-callout.visible {
+            visibility: visible;
+            opacity: 1;
+            animation: leader-bounce 1.8s ease-in-out infinite;
+        }
+
+        .leader-callout.left-leader {
+            justify-content: flex-start;
+            padding-left: 24px;
+        }
+
+        .leader-callout.right-leader {
+            justify-content: flex-end;
+            padding-right: 24px;
+        }
+
+        .leader-callout img {
+            display: block;
+            width: 118px;
+            height: auto;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+        }
+
+        @keyframes leader-bounce {
+            0%, 100% {
+                transform: translateY(-2px);
+            }
+            50% {
+                transform: translateY(-6px);
+            }
         }
 
         .score-bar {
@@ -48,7 +104,7 @@
         .bar-left {
             width: 50%;
             justify-content: flex-start;
-            padding: 0 14px;
+            padding: 0 11px;
             border-right: 2.5px solid #ffffff;
             z-index: 2;
         }
@@ -56,14 +112,14 @@
         .bar-right {
             width: 50%;
             justify-content: flex-end;
-            padding: 0 14px;
+            padding: 0 11px;
             z-index: 1;
         }
 
         .side-content {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
         }
 
         .bar-right .side-content {
@@ -74,34 +130,34 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            height: 22px;
-            padding: 0 7px;
-            border-radius: 5px;
-            font-size: 10px;
+            height: 27px;
+            padding: 0 9px;
+            border-radius: 6px;
+            font-size: 12px;
             font-weight: 900;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.6px;
             text-transform: uppercase;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
             flex-shrink: 0;
         }
 
         .team-pill.flag-mode {
-            background: rgba(10, 15, 26, 0.86);
+            background: rgba(10, 15, 26, 0.88);
             color: #ffffff;
             border: 1px solid rgba(255, 255, 255, 0.45);
         }
 
         .team-pill.flag-mode img {
-            width: 16px;
-            height: 11px;
+            width: 20px;
+            height: 14px;
             border-radius: 2px;
             object-fit: cover;
         }
 
         .pts-text {
-            font-size: 20px;
+            font-size: 17px;
             font-weight: 900;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.3px;
             transition: color 0.2s ease, text-shadow 0.2s ease;
         }
 
@@ -116,10 +172,10 @@
         }
 
         .pts-suffix {
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 900;
             opacity: 0.92;
-            margin-left: 3px;
+            margin-left: 2px;
         }
 
         .center-vs {
@@ -128,17 +184,23 @@
             left: 50%;
             transform: translate(-50%, -50%);
             z-index: 6;
-            background: #0d1322;
-            color: #ffd700;
-            border: 2px solid #ffd700;
+            width: 32px;
+            height: 32px;
+            background: #ffffff;
+            border: 2px solid #0d1322;
             border-radius: 999px;
-            padding: 2px 9px;
-            font-size: 11px;
-            font-weight: 900;
-            letter-spacing: 0.8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
             transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
             pointer-events: none;
+        }
+
+        .center-vs svg {
+            width: 26px;
+            height: 26px;
+            display: block;
         }
 
         /* FILA INFERIOR: SOLO CARITAS TOP 1 > TOP 2 > TOP 3 POR EQUIPO */
@@ -152,7 +214,7 @@
         .team-avatars {
             display: flex;
             align-items: center;
-            gap: 7px;
+            gap: 8px;
         }
 
         .team-avatars.right {
@@ -167,22 +229,22 @@
         }
 
         .av-top-1 {
-            width: 38px;
-            height: 38px;
+            width: 46px;
+            height: 46px;
             border: 2px solid #ffd700;
             box-shadow: 0 0 12px rgba(255, 215, 0, 0.45);
         }
 
         .av-top-2 {
-            width: 30px;
-            height: 30px;
+            width: 38px;
+            height: 38px;
             border: 1.5px solid rgba(255, 255, 255, 0.55);
             opacity: 0.92;
         }
 
         .av-top-3 {
-            width: 24px;
-            height: 24px;
+            width: 32px;
+            height: 32px;
             border: 1.5px solid rgba(255, 255, 255, 0.35);
             opacity: 0.8;
         }
@@ -225,8 +287,8 @@
         }
 
         .mvp-item-av {
-            width: 28px;
-            height: 28px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
             object-fit: cover;
             border: 1.5px solid rgba(255, 255, 255, 0.75);
@@ -244,7 +306,7 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 195px;
+            max-width: 155px;
         }
 
         .mvp-item-name.on-dark {
@@ -274,7 +336,7 @@
         }
 
         .mvp-item-pts {
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 900;
             flex-shrink: 0;
         }
@@ -293,6 +355,10 @@
 <body>
 
     <div class="versus-wrapper" id="versus-wrapper">
+        <div class="leader-callout" id="leader-callout">
+            <img id="leader-img" src="https://i.imgur.com/q6rL7sM.png" alt="Patea Penal">
+        </div>
+
         <div class="score-bar">
             <div class="bar-side bar-left" id="bar-left">
                 <div class="side-content">
@@ -308,7 +374,33 @@
                 </div>
             </div>
 
-            <div class="center-vs" id="center-vs">VS</div>
+            <div class="center-vs" id="center-vs">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="ballShade" cx="35%" cy="30%" r="68%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="72%" stop-color="#f1f5f9"/>
+                            <stop offset="100%" stop-color="#cbd5e1"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="50" cy="50" r="47" fill="url(#ballShade)" stroke="#0f172a" stroke-width="4"/>
+                    <!-- Pentágono central -->
+                    <polygon points="50,31 68,44 61,65 39,65 32,44" fill="#0f172a"/>
+                    <!-- Pentágonos exteriores y costuras -->
+                    <polygon points="50,3 63,11 58,23 42,23 37,11" fill="#0f172a"/>
+                    <polygon points="94,36 89,51 76,47 79,33" fill="#0f172a"/>
+                    <polygon points="79,89 65,94 60,81 73,75" fill="#0f172a"/>
+                    <polygon points="21,89 27,75 40,81 35,94" fill="#0f172a"/>
+                    <polygon points="6,36 21,33 24,47 11,51" fill="#0f172a"/>
+                    <g stroke="#0f172a" stroke-width="3.2" stroke-linecap="round">
+                        <line x1="50" y1="31" x2="50" y2="23"/>
+                        <line x1="68" y1="44" x2="76" y2="42"/>
+                        <line x1="61" y1="65" x2="67" y2="76"/>
+                        <line x1="39" y1="65" x2="33" y2="76"/>
+                        <line x1="32" y1="44" x2="24" y2="42"/>
+                    </g>
+                </svg>
+            </div>
         </div>
 
         <div class="avatars-row" id="avatars-row">
@@ -322,7 +414,12 @@
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
+        const leaderCalloutEl = document.getElementById('leader-callout');
+        const leaderImgEl = document.getElementById('leader-img');
         const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%2394a3b8'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+
+        const CALLOUT_LEFT = "https://i.imgur.com/q6rL7sM.png";
+        const CALLOUT_RIGHT = "https://i.imgur.com/E7gCdzu.png";
 
         function formatPts(n) {
             return (Number(n) || 0).toLocaleString('es-PE');
@@ -423,6 +520,22 @@
             }).join('');
         }
 
+        function actualizarBadgeGanador(leftPts, rightPts) {
+            if (leftPts > rightPts) {
+                leaderCalloutEl.className = 'leader-callout visible left-leader';
+                if (leaderImgEl.src !== CALLOUT_LEFT) {
+                    leaderImgEl.src = CALLOUT_LEFT;
+                }
+            } else if (rightPts > leftPts) {
+                leaderCalloutEl.className = 'leader-callout visible right-leader';
+                if (leaderImgEl.src !== CALLOUT_RIGHT) {
+                    leaderImgEl.src = CALLOUT_RIGHT;
+                }
+            } else {
+                leaderCalloutEl.className = 'leader-callout';
+            }
+        }
+
         socket.on('penales_data_update', (payload) => {
             if (!payload) return;
             const cfg = payload.config || {};
@@ -446,6 +559,8 @@
             const rightPts = swapped ? pts1 : pts2;
             const leftTop3 = swapped ? top3_2 : top3_1;
             const rightTop3 = swapped ? top3_1 : top3_2;
+
+            actualizarBadgeGanador(leftPts, rightPts);
 
             document.getElementById('pill-left').innerHTML = renderTeamPill(leftTeam, showFlags);
             document.getElementById('pill-right').innerHTML = renderTeamPill(rightTeam, showFlags);
@@ -472,12 +587,13 @@
                 renderMvpList(totals, showFlags);
             }
 
-            // Límite mínimo del 26% para que el lado con pocos puntos nunca quede aplastado ni tape su puntaje
+            // Avance sutil alrededor del 50% para que no invada tanto el otro lado
             const totalSum = leftPts + rightPts;
             let pctLeft = 50;
             if (totalSum > 0) {
-                pctLeft = (leftPts / totalSum) * 100;
-                pctLeft = Math.max(26, Math.min(74, pctLeft));
+                const diffRatio = (leftPts - rightPts) / totalSum;
+                pctLeft = 50 + (diffRatio * 14);
+                pctLeft = Math.max(36, Math.min(64, pctLeft));
             }
             document.getElementById('bar-left').style.width = `${pctLeft}%`;
             document.getElementById('bar-right').style.width = `${100 - pctLeft}%`;
