@@ -880,8 +880,8 @@ function conectarTikTok(usuario) {
         
         let avatarUrl = (data.userDetails?.profilePictureUrls?.[0]) || "";
         let giftId = parseInt(data.giftId) || 0; 
-        let giftName = data.giftName || "Regalo";
-        let unitPrice = parseInt(data.diamondCount) || 0; 
+        let giftName = data.giftName || data.extendedGiftInfo?.name || data.gift?.name || "Regalo";
+        let unitPrice = parseInt(data.diamondCount ?? data.extendedGiftInfo?.diamond_count ?? data.gift?.diamond_count) || 0; 
         
         let giftImgUrl = data.giftPictureUrl || data.extendedGiftInfo?.image?.url_list?.[0] || data.gift?.image?.url_list?.[0] || "";
 
@@ -894,19 +894,22 @@ function conectarTikTok(usuario) {
 
         let knownGift = catalogoGlobal.find(g => Number(g.id) === giftId);
         if (knownGift) { 
-            unitPrice = knownGift.diamonds; 
+            if (knownGift.diamonds > 0) unitPrice = knownGift.diamonds; 
+            if ((!giftName || giftName === "Regalo") && knownGift.name) giftName = knownGift.name;
             if ((!knownGift.image || knownGift.image.trim() === "") && giftImgUrl !== "") {
                 knownGift.image = giftImgUrl;
                 sincronizarImagenesAsignadas();
                 guardarEnArchivo();
             }
         } else {
-            let nuevoRegalo = { id: giftId, name: giftName, diamonds: unitPrice, image: giftImgUrl };
+            let nuevoRegalo = { id: giftId, name: giftName, diamonds: unitPrice || 1, image: giftImgUrl };
             catalogoGlobal.push(nuevoRegalo);
             catalogoGlobal.sort((a, b) => a.diamonds - b.diamonds);
             configGlobal.regalosDisponibles = catalogoGlobal;
             guardarEnArchivo();
         }
+
+        if (unitPrice <= 0 && (giftId === 5655 || giftId === 6064)) unitPrice = 1;
 
         if (configGlobal.roundGifts && unitPrice % 10 === 9) unitPrice += 1;
 
@@ -935,12 +938,16 @@ function conectarTikTok(usuario) {
 
         if (isNaN(cantidadAProcesar) || cantidadAProcesar <= 0) return;
         const totalCoins = unitPrice * cantidadAProcesar;
+        const resolvedGiftImg = (knownGift && knownGift.image) ? knownGift.image : giftImgUrl;
 
         penalesModule.onGift({
             userKey: user,
             rawName: data.nickname || data.uniqueId,
             avatar: avatarUrl,
-            coins: totalCoins
+            coins: totalCoins,
+            giftId,
+            giftName,
+            giftImage: resolvedGiftImg
         });
 
         registrarPedidoEnCola({
@@ -949,7 +956,7 @@ function conectarTikTok(usuario) {
             avatar: avatarUrl,
             giftId,
             giftName,
-            giftImage: (knownGift && knownGift.image) ? knownGift.image : giftImgUrl,
+            giftImage: resolvedGiftImg,
             cantidad: cantidadAProcesar,
             comboKey
         });
@@ -973,13 +980,12 @@ function conectarTikTok(usuario) {
             if (totalCoins >= minCoinsFama) {
                 const prevUserRecord = configGlobal.salonFama.record[user];
                 if (!prevUserRecord || totalCoins > prevUserRecord.diamonds) {
-                    let bestGiftImage = (knownGift && knownGift.image) ? knownGift.image : giftImgUrl;
                     configGlobal.salonFama.record[user] = {
                         userId: user,
                         name: cleanName,
                         avatar: avatarUrl,
                         giftName: giftName,
-                        giftImage: bestGiftImage,
+                        giftImage: resolvedGiftImg,
                         diamonds: totalCoins
                     };
 
