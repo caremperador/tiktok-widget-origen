@@ -17,18 +17,23 @@ const COUNTRY_NAME_TO_ISO = {
 
 function resolverCodigoBandera(valor) {
     if (!valor) return "";
-    const limpio = valor.toLowerCase().trim();
+    const limpio = String(valor).toLowerCase().trim();
     if (/^[a-z]{2}$/.test(limpio)) return limpio;
     return COUNTRY_NAME_TO_ISO[limpio] || "";
 }
 
 function normalizarTexto(str) {
     if (!str) return "";
-    return str
+    return String(str)
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .trim();
+}
+
+function normalizarUserKey(rawKey) {
+    if (!rawKey) return "";
+    return String(rawKey).trim().toLowerCase();
 }
 
 function limpiarArrobaUsuario(userKey) {
@@ -45,9 +50,13 @@ function limpiarArrobaUsuario(userKey) {
 function limpiarNombreUsuario(rawName, userKey = "") {
     const fallbackHandle = limpiarArrobaUsuario(userKey);
     if (!rawName) return fallbackHandle;
-    const norm = rawName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    const norm = String(rawName).normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
     const clean = norm.replace(/[^a-zA-Z0-9ñÑ\s]/g, "").replace(/\s+/g, " ").trim();
     return clean.length > 0 ? clean.toUpperCase() : fallbackHandle;
+}
+
+function esUrlImagenValida(url) {
+    return typeof url === 'string' && url.trim() !== '' && !url.includes('via.placeholder.com');
 }
 
 const PRESETS_PERFILES = {
@@ -96,7 +105,7 @@ const PRESETS_PERFILES = {
             bgColor: "#0b2259",
             textColor: "#ffffff",
             borderColor: "#60a5fa",
-            keywords: "alianza, alianza lima, arriba alianza, aliancista, blanquiazul, grone, intimo, 2"
+            keywords: "alianza, alianza lima, arriba alianza, aliancista, blanquiazul, grone, al, ali, intimo, 2"
         }
     },
     boca_vs_river: {
@@ -183,6 +192,8 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         showDirections: true,
         showGroupTops: true,
         showMvpList: false,
+        showGiftIcons: true,
+        enableBarAdvance: true,
         mirrorMode: false,
         swapSides: false,
         team1: { ...baseMxPe.team1 },
@@ -191,6 +202,10 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             left: "izquierda, izq, left",
             center: "centro, medio, center",
             right: "derecha, der, right"
+        },
+        giftTeamKeywords: {
+            rose: "rose, rosa, rosita",
+            gg: "gg, g.g."
         }
     };
 
@@ -202,7 +217,8 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             ...configGlobal.topPenales,
             team1: { ...defaultPenalesConfig.team1, ...(configGlobal.topPenales.team1 || {}) },
             team2: { ...defaultPenalesConfig.team2, ...(configGlobal.topPenales.team2 || {}) },
-            dirKeywords: { ...defaultPenalesConfig.dirKeywords, ...(configGlobal.topPenales.dirKeywords || {}) }
+            dirKeywords: { ...defaultPenalesConfig.dirKeywords, ...(configGlobal.topPenales.dirKeywords || {}) },
+            giftTeamKeywords: { ...defaultPenalesConfig.giftTeamKeywords, ...(configGlobal.topPenales.giftTeamKeywords || {}) }
         };
     }
 
@@ -222,15 +238,69 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
     });
 
     function construirBadgeEquipo(teamCfg) {
-        const code = resolverCodigoBandera(teamCfg.flagCode) || "mx";
+        const code = resolverCodigoBandera(teamCfg?.flagCode) || "mx";
         return {
-            teamName: teamCfg.name || "EQUIPO",
-            shortTag: (teamCfg.shortTag || teamCfg.name || "EQ").toUpperCase(),
-            badgeType: teamCfg.badgeType || "tag",
+            teamName: teamCfg?.name || "EQUIPO",
+            shortTag: (teamCfg?.shortTag || teamCfg?.name || "EQ").toUpperCase(),
+            badgeType: teamCfg?.badgeType || "tag",
             flagCode: code,
-            bgColor: teamCfg.bgColor || "#1e293b",
-            textColor: teamCfg.textColor || "#ffffff",
-            borderColor: teamCfg.borderColor || "rgba(255,255,255,0.3)"
+            bgColor: teamCfg?.bgColor || "#1e293b",
+            textColor: teamCfg?.textColor || "#ffffff",
+            borderColor: teamCfg?.borderColor || "rgba(255,255,255,0.3)"
+        };
+    }
+
+    function obtenerSlotPorLadoVisual(lado) {
+        const swapped = !!configGlobal.topPenales?.swapSides;
+        if (lado === "left") {
+            return swapped ? 2 : 1;
+        }
+        return swapped ? 1 : 2;
+    }
+
+    function obtenerCfgEquipoPorSlot(slot) {
+        const cfg = configGlobal.topPenales || defaultPenalesConfig;
+        return slot === 2 ? cfg.team2 : cfg.team1;
+    }
+
+    function obtenerImagenesRegalosEquipo() {
+        const catalogo = Array.isArray(configGlobal.regalosDisponibles) ? configGlobal.regalosDisponibles : [];
+        const eq1Regs = Array.isArray(configGlobal.equipo1?.regalos) ? configGlobal.equipo1.regalos : [];
+        const eq2Regs = Array.isArray(configGlobal.equipo2?.regalos) ? configGlobal.equipo2.regalos : [];
+
+        const resolverImagenDeItem = (item) => {
+            if (!item) return "";
+            if (esUrlImagenValida(item.image)) return item.image.trim();
+            const enCat = catalogo.find(c => Number(c.id) === Number(item.id));
+            if (enCat && esUrlImagenValida(enCat.image)) return enCat.image.trim();
+            return "";
+        };
+
+        const buscarImg = (idObjetivo, nombres, equipoPreferidoRegs) => {
+            // 1. Buscar por ID o nombre en los regalos configurados de versus (como hace versus.html)
+            for (const lista of [equipoPreferidoRegs, eq1Regs, eq2Regs, catalogo]) {
+                const porId = lista.find(g => Number(g.id) === idObjetivo);
+                const imgId = resolverImagenDeItem(porId);
+                if (imgId) return imgId;
+
+                const porNombre = lista.find(g => nombres.includes(normalizarTexto(g.name || "")));
+                const imgNombre = resolverImagenDeItem(porNombre);
+                if (imgNombre) return imgNombre;
+            }
+
+            // 2. Respaldo directo: primer regalo de 1 moneda del equipo en versus
+            if (equipoPreferidoRegs.length > 0) {
+                const preferido = equipoPreferidoRegs.find(r => Number(r.diamonds) === 1) || equipoPreferidoRegs[0];
+                const imgPref = resolverImagenDeItem(preferido);
+                if (imgPref) return imgPref;
+            }
+
+            return "";
+        };
+
+        return {
+            roseImage: buscarImg(5655, ["rose", "rosa", "rosita"], eq2Regs),
+            ggImage: buscarImg(6064, ["gg", "g.g."], eq1Regs)
         };
     }
 
@@ -247,7 +317,8 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         const allRanked = [];
 
         for (const [userKey, u] of Object.entries(penalesRound)) {
-            const pts = Number(u.coins) || 0;
+            if (!u) continue;
+            const pts = Math.max(0, Number(u.coins) || 0);
             const safeName = limpiarNombreUsuario(u.displayName, userKey);
             const activeBadge = u.teamSlot === 1 ? badge1 : (u.teamSlot === 2 ? badge2 : null);
             const itemObj = {
@@ -301,7 +372,8 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             round: penalesRound,
             totals: calcularTotalesGrupales(),
             config: configGlobal.topPenales,
-            presets: PRESETS_PERFILES
+            presets: PRESETS_PERFILES,
+            giftIcons: obtenerImagenesRegalosEquipo()
         };
     }
 
@@ -314,7 +386,7 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         const msgNorm = normalizarTexto(mensaje);
         if (!msgNorm) return false;
 
-        const lista = csvKeywords
+        const lista = String(csvKeywords)
             .split(',')
             .map(k => normalizarTexto(k))
             .filter(k => k.length > 0);
@@ -326,10 +398,39 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         });
     }
 
+    function detectarSlotPorRegalo(giftPayload) {
+        if (!giftPayload) return null;
+        const giftId = Number(giftPayload.giftId) || 0;
+        if (giftId === 5655) return obtenerSlotPorLadoVisual("left");
+        if (giftId === 6064) return obtenerSlotPorLadoVisual("right");
+
+        const cfg = configGlobal.topPenales || defaultPenalesConfig;
+        const rawGiftText = [
+            giftPayload.giftName,
+            giftPayload.giftTitle,
+            giftPayload.giftLabel
+        ].filter(Boolean).join(' ');
+
+        if (!rawGiftText) return null;
+
+        const roseKw = cfg.giftTeamKeywords?.rose || "rose, rosa, rosita";
+        const ggKw = cfg.giftTeamKeywords?.gg || "gg, g.g.";
+
+        if (coincidePalabraClave(rawGiftText, roseKw)) {
+            return obtenerSlotPorLadoVisual("left");
+        }
+        if (coincidePalabraClave(rawGiftText, ggKw)) {
+            return obtenerSlotPorLadoVisual("right");
+        }
+        return null;
+    }
+
     function onChat(data) {
         if (!data || !data.uniqueId) return;
-        const userKey = data.uniqueId;
-        const comentario = (data.comment || "").trim();
+        const userKey = normalizarUserKey(data.uniqueId);
+        if (!userKey) return;
+
+        const comentario = String(data.comment || "").trim();
         if (!comentario) return;
 
         const cfg = configGlobal.topPenales;
@@ -339,14 +440,20 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             userPreferences[userKey] = { teamSlot: null, teamBadge: null, shotDirection: "" };
         }
 
-        if (coincidePalabraClave(comentario, cfg.team1?.keywords)) {
-            userPreferences[userKey].teamSlot = 1;
-            userPreferences[userKey].teamBadge = construirBadgeEquipo(cfg.team1);
-            huboCambio = true;
-        } else if (coincidePalabraClave(comentario, cfg.team2?.keywords)) {
-            userPreferences[userKey].teamSlot = 2;
-            userPreferences[userKey].teamBadge = construirBadgeEquipo(cfg.team2);
-            huboCambio = true;
+        // Bloqueo de equipo: solo asigna si aún no tiene equipo en la ronda actual
+        const yaTieneEquipoEnRonda = penalesRound[userKey] && (penalesRound[userKey].teamSlot === 1 || penalesRound[userKey].teamSlot === 2);
+        const yaTieneEquipoEnPref = userPreferences[userKey].teamSlot === 1 || userPreferences[userKey].teamSlot === 2;
+
+        if (!yaTieneEquipoEnRonda && !yaTieneEquipoEnPref) {
+            if (coincidePalabraClave(comentario, cfg.team1?.keywords)) {
+                userPreferences[userKey].teamSlot = 1;
+                userPreferences[userKey].teamBadge = construirBadgeEquipo(cfg.team1);
+                huboCambio = true;
+            } else if (coincidePalabraClave(comentario, cfg.team2?.keywords)) {
+                userPreferences[userKey].teamSlot = 2;
+                userPreferences[userKey].teamBadge = construirBadgeEquipo(cfg.team2);
+                huboCambio = true;
+            }
         }
 
         if (cfg.showDirections !== false) {
@@ -363,41 +470,65 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
         }
 
         if (huboCambio && penalesRound[userKey]) {
-            penalesRound[userKey].teamSlot = userPreferences[userKey].teamSlot;
-            penalesRound[userKey].teamBadge = userPreferences[userKey].teamBadge;
+            if (!penalesRound[userKey].teamSlot && userPreferences[userKey].teamSlot) {
+                penalesRound[userKey].teamSlot = userPreferences[userKey].teamSlot;
+                penalesRound[userKey].teamBadge = userPreferences[userKey].teamBadge;
+            }
             penalesRound[userKey].shotDirection = userPreferences[userKey].shotDirection;
             emitPenalesUpdate();
         }
     }
 
-    function onGift({ userKey, rawName, avatar, coins }) {
-        if (!userKey || !coins || coins <= 0) return;
+    function onGift(giftData) {
+        if (!giftData) return;
+        const { userKey, rawName, avatar, coins } = giftData;
+        const cleanKey = normalizarUserKey(userKey);
+        const numericCoins = Number(coins);
+        if (!cleanKey || !Number.isFinite(numericCoins) || numericCoins <= 0) return;
 
-        const cleanName = limpiarNombreUsuario(rawName, userKey);
-        const prefs = userPreferences[userKey] || { teamSlot: null, teamBadge: null, shotDirection: "" };
+        const cleanName = limpiarNombreUsuario(rawName, cleanKey);
+        const prefs = userPreferences[cleanKey] || { teamSlot: null, teamBadge: null, shotDirection: "" };
 
-        if (!penalesRound[userKey]) {
-            penalesRound[userKey] = {
-                displayName: cleanName,
-                avatar: avatar || "",
-                coins: 0,
-                teamSlot: prefs.teamSlot,
-                teamBadge: prefs.teamBadge,
-                shotDirection: prefs.shotDirection
-            };
-        } else {
-            penalesRound[userKey].displayName = cleanName;
-            if (avatar) penalesRound[userKey].avatar = avatar;
-            if (prefs.teamSlot) {
-                penalesRound[userKey].teamSlot = prefs.teamSlot;
-                penalesRound[userKey].teamBadge = prefs.teamBadge;
-            }
-            if (prefs.shotDirection) {
-                penalesRound[userKey].shotDirection = prefs.shotDirection;
+        // Si ya tiene equipo fijado en la ronda o preferencias, nunca cambia hasta nueva ronda
+        const existingSlot = penalesRound[cleanKey]?.teamSlot || prefs.teamSlot || null;
+        let assignedSlot = existingSlot;
+        let assignedBadge = penalesRound[cleanKey]?.teamBadge || prefs.teamBadge || null;
+
+        if (!assignedSlot) {
+            const giftSlot = detectarSlotPorRegalo(giftData);
+            if (giftSlot === 1 || giftSlot === 2) {
+                assignedSlot = giftSlot;
+                assignedBadge = construirBadgeEquipo(obtenerCfgEquipoPorSlot(giftSlot));
+                userPreferences[cleanKey] = {
+                    ...prefs,
+                    teamSlot: assignedSlot,
+                    teamBadge: assignedBadge
+                };
             }
         }
 
-        penalesRound[userKey].coins += coins;
+        if (!penalesRound[cleanKey]) {
+            penalesRound[cleanKey] = {
+                displayName: cleanName,
+                avatar: avatar || "",
+                coins: 0,
+                teamSlot: assignedSlot,
+                teamBadge: assignedBadge,
+                shotDirection: prefs.shotDirection
+            };
+        } else {
+            penalesRound[cleanKey].displayName = cleanName;
+            if (avatar) penalesRound[cleanKey].avatar = avatar;
+            if (!penalesRound[cleanKey].teamSlot && assignedSlot) {
+                penalesRound[cleanKey].teamSlot = assignedSlot;
+                penalesRound[cleanKey].teamBadge = assignedBadge;
+            }
+            if (prefs.shotDirection) {
+                penalesRound[cleanKey].shotDirection = prefs.shotDirection;
+            }
+        }
+
+        penalesRound[cleanKey].coins = Math.max(0, (Number(penalesRound[cleanKey].coins) || 0) + numericCoins);
         emitPenalesUpdate();
     }
 
@@ -412,20 +543,18 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
             configGlobal.topPenales.team1 = { ...preset.team1 };
             configGlobal.topPenales.team2 = { ...preset.team2 };
 
-            userPreferences = {};
-
-            for (const uData of Object.values(penalesRound)) {
+            for (const [uKey, uData] of Object.entries(penalesRound)) {
+                if (!uData) continue;
                 if (uData.teamSlot === 1) {
                     uData.teamBadge = construirBadgeEquipo(preset.team1);
+                    if (userPreferences[uKey]) userPreferences[uKey].teamBadge = uData.teamBadge;
                 } else if (uData.teamSlot === 2) {
                     uData.teamBadge = construirBadgeEquipo(preset.team2);
-                } else {
-                    uData.teamSlot = null;
-                    uData.teamBadge = null;
+                    if (userPreferences[uKey]) userPreferences[uKey].teamBadge = uData.teamBadge;
                 }
             }
 
-            guardarEnArchivo(true);
+            if (typeof guardarEnArchivo === 'function') guardarEnArchivo(true);
             emitPenalesUpdate();
         });
 
@@ -443,6 +572,8 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
                 swapSides: !!nuevaCfg.swapSides,
                 showGroupTops: nuevaCfg.showGroupTops !== false,
                 showMvpList: !!nuevaCfg.showMvpList,
+                showGiftIcons: nuevaCfg.showGiftIcons !== false,
+                enableBarAdvance: nuevaCfg.enableBarAdvance !== false,
                 team1: {
                     ...prevT1,
                     ...(nuevaCfg.team1 || {}),
@@ -456,56 +587,60 @@ function setupPenalesModule(app, io, configGlobal, guardarEnArchivo) {
                 dirKeywords: {
                     ...configGlobal.topPenales.dirKeywords,
                     ...(nuevaCfg.dirKeywords || {})
+                },
+                giftTeamKeywords: {
+                    ...configGlobal.topPenales.giftTeamKeywords,
+                    ...(nuevaCfg.giftTeamKeywords || {})
                 }
             };
 
-            for (const uData of Object.values(penalesRound)) {
+            for (const [uKey, uData] of Object.entries(penalesRound)) {
+                if (!uData) continue;
                 if (uData.teamSlot === 1) {
                     uData.teamBadge = construirBadgeEquipo(configGlobal.topPenales.team1);
+                    if (userPreferences[uKey]) userPreferences[uKey].teamBadge = uData.teamBadge;
                 } else if (uData.teamSlot === 2) {
                     uData.teamBadge = construirBadgeEquipo(configGlobal.topPenales.team2);
+                    if (userPreferences[uKey]) userPreferences[uKey].teamBadge = uData.teamBadge;
                 }
             }
 
-            guardarEnArchivo(true);
+            if (typeof guardarEnArchivo === 'function') guardarEnArchivo(true);
             emitPenalesUpdate();
         });
 
         socket.on('penales_limpiar_ronda', () => {
             penalesRound = {};
-            for (const u of Object.keys(userPreferences)) {
-                userPreferences[u].shotDirection = "";
-            }
+            userPreferences = {};
             emitPenalesUpdate();
         });
 
         socket.on('penales_ajuste_monedas', ({ userKey, amount }) => {
-            if (penalesRound[userKey]) {
-                penalesRound[userKey].coins = Math.max(0, penalesRound[userKey].coins + (parseInt(amount) || 0));
+            const cleanKey = normalizarUserKey(userKey);
+            const delta = parseInt(amount, 10) || 0;
+            if (penalesRound[cleanKey]) {
+                penalesRound[cleanKey].coins = Math.max(0, (Number(penalesRound[cleanKey].coins) || 0) + delta);
                 emitPenalesUpdate();
             }
         });
 
         socket.on('penales_eliminar_usuario', (userKey) => {
-            delete penalesRound[userKey];
+            const cleanKey = normalizarUserKey(userKey);
+            delete penalesRound[cleanKey];
+            delete userPreferences[cleanKey];
             emitPenalesUpdate();
         });
 
         socket.on('penales_simular_test', () => {
-            const cfg = configGlobal.topPenales;
-            const kw1 = (cfg.team1.keywords || "1").split(',')[0].trim();
-            const kw2 = (cfg.team2.keywords || "2").split(',')[0].trim();
-
             const demos = [
-                { key: "crack_tiktok_1", name: "🔥⚽𝕰𝖑_𝕮𝖗𝖆𝖈𝖐_01★", cmdTeam: `vamos ${kw1} campeon`, cmdDir: "derecha", coins: 500, avatar: "https://i.pravatar.cc/150?img=11" },
-                { key: "solosimbolos99", name: "🔥⚡★✨💀", cmdTeam: `arriba ${kw2}!`, cmdDir: "izquierda", coins: 3500, avatar: "https://i.pravatar.cc/150?img=33" },
-                { key: "toro_gol_pe", name: "⚡Toro_Gol★", cmdTeam: `dale ${kw1}`, cmdDir: "centro", coins: 250, avatar: "https://i.pravatar.cc/150?img=15" },
-                { key: "blanquirrojo_9", name: "🔥Blanquirrojo_9★", cmdTeam: `vamos ${kw2}`, cmdDir: "derecha", coins: 4200, avatar: "https://i.pravatar.cc/150?img=22" }
+                { key: "crack_tiktok_1", name: "🔥⚽𝕰𝖑_𝕮𝖗𝖆𝖈𝖐_01★", giftName: "Rose", cmdDir: "derecha", coins: 500, avatar: "https://i.pravatar.cc/150?img=11" },
+                { key: "solosimbolos99", name: "🔥⚡★✨💀", giftName: "GG", cmdDir: "izquierda", coins: 3500, avatar: "https://i.pravatar.cc/150?img=33" },
+                { key: "toro_gol_pe", name: "⚡Toro_Gol★", giftName: "Rose", cmdDir: "centro", coins: 250, avatar: "https://i.pravatar.cc/150?img=15" },
+                { key: "blanquirrojo_9", name: "🔥Blanquirrojo_9★", giftName: "GG", cmdDir: "derecha", coins: 4200, avatar: "https://i.pravatar.cc/150?img=22" }
             ];
             const pick = demos[Math.floor(Math.random() * demos.length)];
-            if (pick.cmdTeam) onChat({ uniqueId: pick.key, comment: pick.cmdTeam });
             if (pick.cmdDir) onChat({ uniqueId: pick.key, comment: pick.cmdDir });
-            onGift({ userKey: pick.key, rawName: pick.name, avatar: pick.avatar, coins: pick.coins });
+            onGift({ userKey: pick.key, rawName: pick.name, avatar: pick.avatar, coins: pick.coins, giftName: pick.giftName });
         });
     });
 
