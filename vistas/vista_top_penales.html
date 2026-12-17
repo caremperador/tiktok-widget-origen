@@ -161,6 +161,16 @@
                 </label>
 
                 <label class="switch-row">
+                    <span><i class="fa-solid fa-arrows-left-right-to-line" style="color:#f59e0b;"></i> Avanzar Barra de Color según Puntos (Overlay Grupal)</span>
+                    <input type="checkbox" id="cfg-bar-advance" checked onchange="guardarConfig()">
+                </label>
+
+                <label class="switch-row">
+                    <span><i class="fa-solid fa-gift" style="color:#fb7185;"></i> Mostrar Íconos Rosita (Izq) y GG (Der) en Barra</span>
+                    <input type="checkbox" id="cfg-show-gift-icons" checked onchange="guardarConfig()">
+                </label>
+
+                <label class="switch-row">
                     <span><i class="fa-solid fa-shuffle" style="color:#38bdf8;"></i> Invertir Posición de Equipos (Izq ↔ Der)</span>
                     <input type="checkbox" id="cfg-swap-sides" onchange="guardarConfig()">
                 </label>
@@ -291,6 +301,8 @@
             document.getElementById('cfg-limit').value = cfg.displayLimit || 3;
             document.getElementById('cfg-show-mvp-list').checked = !!cfg.showMvpList;
             document.getElementById('cfg-show-group-tops').checked = cfg.showGroupTops !== false;
+            document.getElementById('cfg-bar-advance').checked = cfg.enableBarAdvance !== false;
+            document.getElementById('cfg-show-gift-icons').checked = cfg.showGiftIcons !== false;
             document.getElementById('cfg-swap-sides').checked = !!cfg.swapSides;
             document.getElementById('cfg-show-flags').checked = cfg.showFlags !== false;
             document.getElementById('cfg-show-directions').checked = cfg.showDirections !== false;
@@ -424,6 +436,8 @@
                 displayLimit: Math.min(10, Math.max(1, parseInt(document.getElementById('cfg-limit').value) || 3)),
                 showMvpList: document.getElementById('cfg-show-mvp-list').checked,
                 showGroupTops: document.getElementById('cfg-show-group-tops').checked,
+                enableBarAdvance: document.getElementById('cfg-bar-advance').checked,
+                showGiftIcons: document.getElementById('cfg-show-gift-icons').checked,
                 swapSides: document.getElementById('cfg-swap-sides').checked,
                 showFlags: document.getElementById('cfg-show-flags').checked,
                 showDirections: showDir,
