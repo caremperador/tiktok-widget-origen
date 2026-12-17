@@ -24,10 +24,9 @@
             align-items: flex-start;
         }
 
-        /* Barra más angosta pero con espacio holgado para ambos puntajes */
         .versus-wrapper {
             position: relative;
-            width: 430px;
+            width: 490px;
             max-width: 100%;
             display: flex;
             flex-direction: column;
@@ -38,10 +37,10 @@
         .leader-callout {
             display: flex;
             align-items: flex-end;
-            height: 54px;
+            height: 48px;
             position: relative;
             z-index: 10;
-            margin-bottom: -8px;
+            margin-bottom: -6px;
             pointer-events: none;
             visibility: hidden;
             opacity: 0;
@@ -56,33 +55,72 @@
 
         .leader-callout.left-leader {
             justify-content: flex-start;
-            padding-left: 24px;
+            padding-left: 62px;
         }
 
         .leader-callout.right-leader {
             justify-content: flex-end;
+            padding-right: 62px;
+        }
+
+        .versus-wrapper.no-gift-icons .leader-callout.left-leader {
+            padding-left: 24px;
+        }
+
+        .versus-wrapper.no-gift-icons .leader-callout.right-leader {
             padding-right: 24px;
         }
 
         .leader-callout img {
             display: block;
-            width: 118px;
+            width: 96px;
             height: auto;
             filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
         }
 
         @keyframes leader-bounce {
-            0%, 100% {
-                transform: translateY(-2px);
-            }
-            50% {
-                transform: translateY(-6px);
-            }
+            0%, 100% { transform: translateY(-2px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .score-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .gift-side-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 2.5px solid rgba(255, 255, 255, 0.65);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+            flex-shrink: 0;
+            overflow: hidden;
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+
+        .gift-side-badge img {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            display: block;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+        }
+
+        .gift-side-badge.hidden {
+            display: none;
         }
 
         .score-bar {
             position: relative;
-            width: 100%;
+            flex: 1;
+            min-width: 0;
             height: 50px;
             display: flex;
             background: rgba(14, 18, 28, 0.9);
@@ -203,11 +241,14 @@
             display: block;
         }
 
-        /* FILA INFERIOR: SOLO CARITAS TOP 1 > TOP 2 > TOP 3 POR EQUIPO */
         .avatars-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            padding: 0 56px;
+        }
+
+        .versus-wrapper.no-gift-icons .avatars-row {
             padding: 0 4px;
         }
 
@@ -249,7 +290,6 @@
             opacity: 0.8;
         }
 
-        /* LISTADO MVP COLOREADO POR EQUIPO */
         .mvp-list-panel {
             display: none;
             flex-direction: column;
@@ -359,47 +399,55 @@
             <img id="leader-img" src="https://i.imgur.com/q6rL7sM.png" alt="Patea Penal">
         </div>
 
-        <div class="score-bar">
-            <div class="bar-side bar-left" id="bar-left">
-                <div class="side-content">
-                    <span id="pill-left"></span>
-                    <span class="pts-text on-dark" id="pts-left-wrap"><span id="pts-left">0</span><span class="pts-suffix">PTS</span></span>
+        <div class="score-row">
+            <div class="gift-side-badge" id="gift-left-badge" title="1 Rosita -> Lado Izquierdo">
+                <img id="gift-left-img" src="" alt="Rosita" referrerpolicy="no-referrer">
+            </div>
+
+            <div class="score-bar">
+                <div class="bar-side bar-left" id="bar-left">
+                    <div class="side-content">
+                        <span id="pill-left"></span>
+                        <span class="pts-text on-dark" id="pts-left-wrap"><span id="pts-left">0</span><span class="pts-suffix">PTS</span></span>
+                    </div>
+                </div>
+
+                <div class="bar-side bar-right" id="bar-right">
+                    <div class="side-content">
+                        <span id="pill-right"></span>
+                        <span class="pts-text on-dark" id="pts-right-wrap"><span id="pts-right">0</span><span class="pts-suffix">PTS</span></span>
+                    </div>
+                </div>
+
+                <div class="center-vs" id="center-vs">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="ballShade" cx="35%" cy="30%" r="68%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="72%" stop-color="#f1f5f9"/>
+                                <stop offset="100%" stop-color="#cbd5e1"/>
+                            </radialGradient>
+                        </defs>
+                        <circle cx="50" cy="50" r="47" fill="url(#ballShade)" stroke="#0f172a" stroke-width="4"/>
+                        <polygon points="50,31 68,44 61,65 39,65 32,44" fill="#0f172a"/>
+                        <polygon points="50,3 63,11 58,23 42,23 37,11" fill="#0f172a"/>
+                        <polygon points="94,36 89,51 76,47 79,33" fill="#0f172a"/>
+                        <polygon points="79,89 65,94 60,81 73,75" fill="#0f172a"/>
+                        <polygon points="21,89 27,75 40,81 35,94" fill="#0f172a"/>
+                        <polygon points="6,36 21,33 24,47 11,51" fill="#0f172a"/>
+                        <g stroke="#0f172a" stroke-width="3.2" stroke-linecap="round">
+                            <line x1="50" y1="31" x2="50" y2="23"/>
+                            <line x1="68" y1="44" x2="76" y2="42"/>
+                            <line x1="61" y1="65" x2="67" y2="76"/>
+                            <line x1="39" y1="65" x2="33" y2="76"/>
+                            <line x1="32" y1="44" x2="24" y2="42"/>
+                        </g>
+                    </svg>
                 </div>
             </div>
 
-            <div class="bar-side bar-right" id="bar-right">
-                <div class="side-content">
-                    <span id="pill-right"></span>
-                    <span class="pts-text on-dark" id="pts-right-wrap"><span id="pts-right">0</span><span class="pts-suffix">PTS</span></span>
-                </div>
-            </div>
-
-            <div class="center-vs" id="center-vs">
-                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <radialGradient id="ballShade" cx="35%" cy="30%" r="68%">
-                            <stop offset="0%" stop-color="#ffffff"/>
-                            <stop offset="72%" stop-color="#f1f5f9"/>
-                            <stop offset="100%" stop-color="#cbd5e1"/>
-                        </radialGradient>
-                    </defs>
-                    <circle cx="50" cy="50" r="47" fill="url(#ballShade)" stroke="#0f172a" stroke-width="4"/>
-                    <!-- Pentágono central -->
-                    <polygon points="50,31 68,44 61,65 39,65 32,44" fill="#0f172a"/>
-                    <!-- Pentágonos exteriores y costuras -->
-                    <polygon points="50,3 63,11 58,23 42,23 37,11" fill="#0f172a"/>
-                    <polygon points="94,36 89,51 76,47 79,33" fill="#0f172a"/>
-                    <polygon points="79,89 65,94 60,81 73,75" fill="#0f172a"/>
-                    <polygon points="21,89 27,75 40,81 35,94" fill="#0f172a"/>
-                    <polygon points="6,36 21,33 24,47 11,51" fill="#0f172a"/>
-                    <g stroke="#0f172a" stroke-width="3.2" stroke-linecap="round">
-                        <line x1="50" y1="31" x2="50" y2="23"/>
-                        <line x1="68" y1="44" x2="76" y2="42"/>
-                        <line x1="61" y1="65" x2="67" y2="76"/>
-                        <line x1="39" y1="65" x2="33" y2="76"/>
-                        <line x1="32" y1="44" x2="24" y2="42"/>
-                    </g>
-                </svg>
+            <div class="gift-side-badge" id="gift-right-badge" title="GG -> Lado Derecho">
+                <img id="gift-right-img" src="" alt="GG" referrerpolicy="no-referrer">
             </div>
         </div>
 
@@ -414,12 +462,157 @@
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
+        const wrapperEl = document.getElementById('versus-wrapper');
         const leaderCalloutEl = document.getElementById('leader-callout');
         const leaderImgEl = document.getElementById('leader-img');
+        const giftLeftEl = document.getElementById('gift-left-badge');
+        const giftRightEl = document.getElementById('gift-right-badge');
+        const giftLeftImgEl = document.getElementById('gift-left-img');
+        const giftRightImgEl = document.getElementById('gift-right-img');
+
         const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='%2394a3b8'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+
+        const DEFAULT_ROSE_ICON = "data:image/svg+xml;utf8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+                <path d="M50 58 L62 94" stroke="#1e9e46" stroke-width="8" stroke-linecap="round"/>
+                <path d="M55 72 Q78 60 82 74 Q68 84 55 72 Z" fill="#2ecc71" stroke="#11662b" stroke-width="3"/>
+                <path d="M52 76 Q26 70 22 83 Q38 90 52 76 Z" fill="#27ae60" stroke="#11662b" stroke-width="3"/>
+                <path d="M20 40 C14 16, 48 6, 52 20 C60 6, 86 16, 80 42 C75 62, 56 70, 48 68 C34 70, 24 58, 20 40 Z" fill="#ff1e56" stroke="#7a001e" stroke-width="3.5"/>
+                <path d="M28 36 C32 20, 66 20, 70 38 C66 52, 34 52, 28 36 Z" fill="#ff5c8a" stroke="#a30029" stroke-width="2.5"/>
+                <path d="M38 34 C44 26, 58 26, 60 35 C56 43, 42 42, 38 34 Z" fill="#ff9ebb" stroke="#d11d53" stroke-width="2"/>
+            </svg>
+        `);
+
+        const DEFAULT_GG_ICON = "data:image/svg+xml;utf8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 95">
+                <defs>
+                    <linearGradient id="ggFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#ffe600"/>
+                        <stop offset="42%" stop-color="#ffffff"/>
+                        <stop offset="55%" stop-color="#ff5ec4"/>
+                        <stop offset="100%" stop-color="#ff006a"/>
+                    </linearGradient>
+                    <linearGradient id="ggStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#00e1ff"/>
+                        <stop offset="50%" stop-color="#7a00ff"/>
+                        <stop offset="100%" stop-color="#ff006a"/>
+                    </linearGradient>
+                </defs>
+                <g font-family="'Arial Black', Impact, sans-serif" font-weight="900" font-size="68" paint-order="stroke fill">
+                    <text x="6" y="74" stroke="url(#ggStroke)" stroke-width="14" stroke-linejoin="round" fill="none">GG</text>
+                    <text x="6" y="74" stroke="#1a0033" stroke-width="6" stroke-linejoin="round" fill="url(#ggFill)">GG</text>
+                </g>
+            </svg>
+        `);
 
         const CALLOUT_LEFT = "https://i.imgur.com/q6rL7sM.png";
         const CALLOUT_RIGHT = "https://i.imgur.com/E7gCdzu.png";
+
+        let globalConfigCache = null;
+        let globalCatalogCache = [];
+        let serverGiftIconsCache = {};
+
+        giftLeftImgEl.src = DEFAULT_ROSE_ICON;
+        giftRightImgEl.src = DEFAULT_GG_ICON;
+
+        function esUrlValida(url) {
+            return typeof url === 'string' && url.trim() !== '' && !url.includes('via.placeholder.com');
+        }
+
+        function normalizarNombre(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim();
+        }
+
+        function resolverImagenDesdeLista(item, catalogo) {
+            if (!item) return "";
+            if (esUrlValida(item.image)) return item.image.trim();
+            const enCat = catalogo.find(c => Number(c.id) === Number(item.id));
+            if (enCat && esUrlValida(enCat.image)) return enCat.image.trim();
+            return "";
+        }
+
+        function obtenerImagenRealRegalo(tipo) {
+            const catalogo = globalCatalogCache.length > 0
+                ? globalCatalogCache
+                : (globalConfigCache?.regalosDisponibles || []);
+            const eq1Regs = globalConfigCache?.equipo1?.regalos || [];
+            const eq2Regs = globalConfigCache?.equipo2?.regalos || [];
+
+            if (tipo === 'rose') {
+                if (esUrlValida(serverGiftIconsCache?.roseImage)) return serverGiftIconsCache.roseImage.trim();
+
+                for (const lista of [eq2Regs, eq1Regs, catalogo]) {
+                    const porId = lista.find(g => Number(g.id) === 5655);
+                    const imgId = resolverImagenDesdeLista(porId, catalogo);
+                    if (imgId) return imgId;
+
+                    const porNombre = lista.find(g => ["rose", "rosa", "rosita"].includes(normalizarNombre(g.name)));
+                    const imgNom = resolverImagenDesdeLista(porNombre, catalogo);
+                    if (imgNom) return imgNom;
+                }
+                if (eq2Regs.length > 0) {
+                    const pref = eq2Regs.find(r => Number(r.diamonds) === 1) || eq2Regs[0];
+                    const imgPref = resolverImagenDesdeLista(pref, catalogo);
+                    if (imgPref) return imgPref;
+                }
+                return DEFAULT_ROSE_ICON;
+            } else {
+                if (esUrlValida(serverGiftIconsCache?.ggImage)) return serverGiftIconsCache.ggImage.trim();
+
+                for (const lista of [eq1Regs, eq2Regs, catalogo]) {
+                    const porId = lista.find(g => Number(g.id) === 6064);
+                    const imgId = resolverImagenDesdeLista(porId, catalogo);
+                    if (imgId) return imgId;
+
+                    const porNombre = lista.find(g => ["gg", "g.g."].includes(normalizarNombre(g.name)));
+                    const imgNom = resolverImagenDesdeLista(porNombre, catalogo);
+                    if (imgNom) return imgNom;
+                }
+                if (eq1Regs.length > 0) {
+                    const pref = eq1Regs.find(r => Number(r.diamonds) === 1) || eq1Regs[0];
+                    const imgPref = resolverImagenDesdeLista(pref, catalogo);
+                    if (imgPref) return imgPref;
+                }
+                return DEFAULT_GG_ICON;
+            }
+        }
+
+        function actualizarIconosRegalos() {
+            const roseUrl = obtenerImagenRealRegalo('rose');
+            const ggUrl = obtenerImagenRealRegalo('gg');
+
+            giftLeftImgEl.onerror = () => {
+                giftLeftImgEl.onerror = null;
+                giftLeftImgEl.src = DEFAULT_ROSE_ICON;
+            };
+            giftRightImgEl.onerror = () => {
+                giftRightImgEl.onerror = null;
+                giftRightImgEl.src = DEFAULT_GG_ICON;
+            };
+
+            if (giftLeftImgEl.src !== roseUrl) giftLeftImgEl.src = roseUrl;
+            if (giftRightImgEl.src !== ggUrl) giftRightImgEl.src = ggUrl;
+        }
+
+        socket.on('config_actual', (config) => {
+            if (!config) return;
+            globalConfigCache = config;
+            if (Array.isArray(config.regalosDisponibles) && config.regalosDisponibles.length > 0) {
+                globalCatalogCache = config.regalosDisponibles;
+            }
+            actualizarIconosRegalos();
+        });
+
+        socket.on('catalogo_actualizado', (catalogo) => {
+            if (Array.isArray(catalogo) && catalogo.length > 0) {
+                globalCatalogCache = catalogo;
+                actualizarIconosRegalos();
+            }
+        });
 
         function formatPts(n) {
             return (Number(n) || 0).toLocaleString('es-PE');
@@ -462,12 +655,13 @@
 
         function applyBarBackground(el, teamCfg, fallbackColor) {
             const bg = teamCfg?.bgColor || fallbackColor;
-            if (bg.includes('gradient')) {
-                el.style.background = bg;
-            } else {
-                el.style.background = '';
-                el.style.backgroundColor = bg;
-            }
+            el.style.background = bg;
+        }
+
+        function applyGiftBadgeColors(badgeEl, teamCfg, fallbackColor) {
+            const bg = teamCfg?.bgColor || fallbackColor;
+            badgeEl.style.background = bg;
+            badgeEl.style.borderColor = teamCfg?.borderColor || 'rgba(255, 255, 255, 0.65)';
         }
 
         function renderTopAvatars(list) {
@@ -544,6 +738,17 @@
             const swapped = !!cfg.swapSides;
             const showTops = cfg.showGroupTops !== false;
             const showMvpList = !!cfg.showMvpList;
+            const showGiftIcons = cfg.showGiftIcons !== false;
+            const enableBarAdvance = cfg.enableBarAdvance !== false;
+
+            if (payload.giftIcons) {
+                serverGiftIconsCache = payload.giftIcons;
+            }
+            actualizarIconosRegalos();
+
+            wrapperEl.classList.toggle('no-gift-icons', !showGiftIcons);
+            giftLeftEl.classList.toggle('hidden', !showGiftIcons);
+            giftRightEl.classList.toggle('hidden', !showGiftIcons);
 
             const t1 = cfg.team1 || { name: "EQUIPO 1", shortTag: "EQ1", bgColor: "#009e49" };
             const t2 = cfg.team2 || { name: "EQUIPO 2", shortTag: "EQ2", bgColor: "#e11d48" };
@@ -571,6 +776,10 @@
             applyBarBackground(document.getElementById('bar-left'), leftTeam, '#009e49');
             applyBarBackground(document.getElementById('bar-right'), rightTeam, '#e11d48');
 
+            // Fondo y borde de los círculos de Rosita y GG con el color/degradado de cada equipo
+            applyGiftBadgeColors(giftLeftEl, leftTeam, '#009e49');
+            applyGiftBadgeColors(giftRightEl, rightTeam, '#e11d48');
+
             aplicarContrasteTexto(document.getElementById('pts-left-wrap'), leftTeam);
             aplicarContrasteTexto(document.getElementById('pts-right-wrap'), rightTeam);
 
@@ -587,13 +796,14 @@
                 renderMvpList(totals, showFlags);
             }
 
-            // Avance sutil alrededor del 50% para que no invada tanto el otro lado
-            const totalSum = leftPts + rightPts;
             let pctLeft = 50;
-            if (totalSum > 0) {
-                const diffRatio = (leftPts - rightPts) / totalSum;
-                pctLeft = 50 + (diffRatio * 14);
-                pctLeft = Math.max(36, Math.min(64, pctLeft));
+            if (enableBarAdvance) {
+                const totalSum = leftPts + rightPts;
+                if (totalSum > 0) {
+                    const diffRatio = (leftPts - rightPts) / totalSum;
+                    pctLeft = 50 + (diffRatio * 14);
+                    pctLeft = Math.max(36, Math.min(64, pctLeft));
+                }
             }
             document.getElementById('bar-left').style.width = `${pctLeft}%`;
             document.getElementById('bar-right').style.width = `${100 - pctLeft}%`;
